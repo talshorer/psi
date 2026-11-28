@@ -82,6 +82,11 @@ svg.addEventListener("pointercancel", releaseBoard);
 svg.addEventListener(
     "wheel",
     (event) => {
+        const direction = Math.sign(event.deltaY);
+        if (direction === 0) {
+            return;
+        }
+
         const boardId = interactionState.heldBoard;
 
         if (!boardId) {
@@ -96,7 +101,7 @@ svg.addEventListener(
             return;
         }
 
-        board.rotation += event.deltaY > 0 ? 15 : -15;
+        board.rotation += direction * 15;
         updateBoard(board);
     },
     { passive: false },
