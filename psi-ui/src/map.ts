@@ -1,5 +1,7 @@
 import type { Board } from "./types";
 
+const BOARD_SCALE = 150;
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function createBoardElement(board: Board, svgMarkup: string): SVGGElement {
@@ -36,7 +38,10 @@ function updateBoardElement(group: SVGGElement, board: Board): void {
     );
 }
 
-export function renderBoards(boards: Board[], renderSvg: (board: Board) => string): void {
+export function renderBoards(
+    boards: Board[],
+    renderSvg: (board: Board, scale: number) => string,
+): void {
     const svg = document.querySelector<SVGSVGElement>("#boards");
 
     if (!svg) {
@@ -54,7 +59,7 @@ export function renderBoards(boards: Board[], renderSvg: (board: Board) => strin
     }
 
     for (const board of boards) {
-        svg.appendChild(createBoardElement(board, renderSvg(board)));
+        svg.appendChild(createBoardElement(board, renderSvg(board, BOARD_SCALE)));
     }
 }
 
