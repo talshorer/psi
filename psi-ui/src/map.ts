@@ -130,8 +130,8 @@ export function getSnapEdges(board: Board): BoardEdge[] {
     }));
 }
 
-const MAX_SNAP_DISTANCE = 24;
-const MAX_EDGE_MISMATCH = 5;
+const MAX_SNAP_DISTANCE = BOARD_SCALE / 5;
+const MAX_EDGE_MISMATCH = BOARD_SCALE / 10;
 
 export function findSnapDelta(moving: Board, boards: Board[]): Point | null {
     const movingEdges = getSnapEdges(moving);
