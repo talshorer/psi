@@ -34,7 +34,7 @@ function createBoardElement(board: Board, svgMarkup: string): SVGGElement {
 function updateBoardElement(group: SVGGElement, board: Board): void {
     group.setAttribute(
         "transform",
-        `translate(${board.x} ${board.y}) rotate(${board.rotation})`,
+        `translate(${board.position.x} ${board.position.y}) rotate(${board.rotation})`,
     );
 }
 

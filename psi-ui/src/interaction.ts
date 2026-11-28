@@ -35,8 +35,8 @@ svg.addEventListener("pointerdown", (event) => {
     svg.setPointerCapture(event.pointerId);
 
     interactionState.dragOffset = {
-        x: board.x - event.clientX,
-        y: board.y - event.clientY,
+        x: board.position.x - event.clientX,
+        y: board.position.y - event.clientY,
     };
 });
 
@@ -54,8 +54,8 @@ svg.addEventListener("pointermove", (event) => {
     }
 
     if (interactionState.dragOffset) {
-        board.x = event.clientX + interactionState.dragOffset.x;
-        board.y = event.clientY + interactionState.dragOffset.y;
+        board.position.x = event.clientX + interactionState.dragOffset.x;
+        board.position.y = event.clientY + interactionState.dragOffset.y;
         updateBoard(board);
     }
 });

@@ -2,11 +2,15 @@ export type BoardId = string;
 
 export type LayoutId = "A" | "B";
 
+export interface Point {
+    x: number;
+    y: number;
+}
+
 export interface Board {
     id: BoardId;
     layout: LayoutId;
-    x: number;
-    y: number;
+    position: Point;
     rotation: number;
 }
 
@@ -16,5 +20,5 @@ export interface MapState {
 
 export interface InteractionState {
     heldBoard: BoardId | null;
-    dragOffset: { x: number; y: number } | null;
+    dragOffset: Point | null;
 }
