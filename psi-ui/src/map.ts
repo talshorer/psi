@@ -1,4 +1,4 @@
-import type { Board } from "./types";
+import type { Board, BoardEdge, Point } from "./types";
 
 const BOARD_SCALE = 150;
 
@@ -96,4 +96,84 @@ export function setBoardHeld(boardId: string, held: boolean): void {
     }
 
     group.classList.toggle("held", held);
+}
+
+const VIEWBOX_WIDTH = BOARD_SCALE * 1.5;
+const VIEWBOX_HEIGHT = BOARD_SCALE * Math.sin(Math.PI / 3);
+
+const LOCAL_CORNERS: Record<"Clock1" | "Clock5" | "Clock7" | "Clock11", Point> = {
+    Clock1: { x: -BOARD_SCALE / 4, y: -VIEWBOX_HEIGHT / 2 },
+    Clock5: { x: VIEWBOX_WIDTH / 2, y: -VIEWBOX_HEIGHT / 2 },
+    Clock7: { x: BOARD_SCALE / 4, y: VIEWBOX_HEIGHT / 2 },
+    Clock11: { x: -VIEWBOX_WIDTH / 2, y: VIEWBOX_HEIGHT / 2 },
+};
+
+const SNAP_EDGE_CORNERS = [
+    ["Clock1", "Clock5"],  // Clock3
+    ["Clock5", "Clock7"],  // Clock6
+    ["Clock7", "Clock11"], // Clock9
+] as const;
+
+export function getSnapEdges(board: Board): BoardEdge[] {
+    const radians = board.rotation * Math.PI / 180;
+    const cos = Math.cos(radians);
+    const sin = Math.sin(radians);
+
+    const toMapPoint = (point: Point): Point => ({
+        x: board.position.x + point.x * cos - point.y * sin,
+        y: board.position.y + point.x * sin + point.y * cos,
+    });
+
+    return SNAP_EDGE_CORNERS.map(([start, end]) => ({
+        start: toMapPoint(LOCAL_CORNERS[start]),
+        end: toMapPoint(LOCAL_CORNERS[end]),
+    }));
+}
+
+const MAX_SNAP_DISTANCE = 24;
+const MAX_EDGE_MISMATCH = 5;
+
+export function findSnapDelta(moving: Board, boards: Board[]): Point | null {
+    const movingEdges = getSnapEdges(moving);
+    let bestDelta: Point | null = null;
+    let bestDistance = Infinity;
+
+    for (const target of boards) {
+        if (target.id === moving.id) {
+            continue;
+        }
+
+        for (const movingEdge of movingEdges) {
+            for (const targetEdge of getSnapEdges(target)) {
+                // Shared polygon edges run in opposite directions.
+                const delta = {
+                    x: targetEdge.end.x - movingEdge.start.x,
+                    y: targetEdge.end.y - movingEdge.start.y,
+                };
+
+                const movedEnd = {
+                    x: movingEdge.end.x + delta.x,
+                    y: movingEdge.end.y + delta.y,
+                };
+
+                const mismatch = Math.hypot(
+                    movedEnd.x - targetEdge.start.x,
+                    movedEnd.y - targetEdge.start.y,
+                );
+
+                const distance = Math.hypot(delta.x, delta.y);
+
+                if (
+                    mismatch <= MAX_EDGE_MISMATCH &&
+                    distance <= MAX_SNAP_DISTANCE &&
+                    distance < bestDistance
+                ) {
+                    bestDelta = delta;
+                    bestDistance = distance;
+                }
+            }
+        }
+    }
+
+    return bestDelta;
 }

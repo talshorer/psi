@@ -1,5 +1,5 @@
 import { interactionState, mapState } from "./state";
-import { setBoardHeld as mapSetBoardHeld, getMapElement, updateBoard } from "./map";
+import { setBoardHeld as mapSetBoardHeld, getMapElement, updateBoard, findSnapDelta } from "./map";
 
 const svg = getMapElement();
 
@@ -65,6 +65,18 @@ function releaseBoard(event: PointerEvent): void {
 
     if (!boardId) {
         return;
+    }
+
+    const board = mapState.boards.find((board) => board.id === boardId);
+
+    if (board) {
+        const delta = findSnapDelta(board, mapState.boards);
+
+        if (delta) {
+            board.position.x += delta.x;
+            board.position.y += delta.y;
+            updateBoard(board);
+        }
     }
 
     setBoardHeld(boardId, false);

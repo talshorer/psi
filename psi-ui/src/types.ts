@@ -14,6 +14,11 @@ export interface Board {
     rotation: number;
 }
 
+export interface BoardEdge {
+    start: Point;
+    end: Point;
+}
+
 export interface MapState {
     boards: Board[];
 }
