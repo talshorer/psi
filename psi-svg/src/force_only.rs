@@ -15,7 +15,7 @@ use euclid::{Angle, Length, Rotation2D, Scale, Vector2D};
 use psi_topology::layout::{Corner, Edge, LandNum, Layout, Terrain};
 
 use crate::{
-    NormalizedVec2, PER_BOUNDARY, PolyLands, UNIT_SQUARE_CORNERS,
+    NormalizedVec2, PolyLands, UNIT_SQUARE_CORNERS, boundary_position,
     poly::{Poly, PolyBuilder},
     units::{UnitSquare, UnitSquarePoint},
     within_unit_square,
@@ -526,7 +526,7 @@ impl<'a> GraphBuilder<'a> {
                 .push(key);
             self.vertex(
                 key,
-                VertexAnchor::Fixed(offset + *advance * PER_BOUNDARY * boundary.0 as f64),
+                VertexAnchor::Fixed(offset + *advance * boundary_position(*boundary)),
             );
             self.link(prev_key, key, CellKey::Edge(edge), CellKey::Land(land1));
             prev_key = key;

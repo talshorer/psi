@@ -13,10 +13,10 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, hash_map::Entry};
 
 use euclid::{Point2D, Scale};
-use psi_topology::layout::{Corner, Edge, LandNum, Layout, LayoutEdge, Terrain};
+use psi_topology::layout::{Boundary, Corner, Edge, LandNum, Layout, LayoutEdge, Terrain};
 
 use crate::{
-    NormalizedVec2, PER_BOUNDARY, PolyLands, Segment, UNIT_SQUARE_CORNERS,
+    NormalizedVec2, PolyLands, Segment, UNIT_SQUARE_CORNERS, boundary_position,
     poly::{Poly, PolyBuilder},
     units::{UnitSquare, UnitSquarePoint},
     within_unit_square,
@@ -72,7 +72,10 @@ impl<'a> Graph<'a> {
                 UNIT_SQUARE_CORNERS[Corner::Clock7],
                 LEFT,
             )
-            .finalize(UnitSquarePoint::new(-PER_BOUNDARY.get(), 0.5))
+            .finalize(UnitSquarePoint::new(
+                -boundary_position(Boundary(1)).get(),
+                0.5,
+            ))
     }
 
     fn bvg_point(v: UnitSquarePoint) -> boostvoronoi::geometry::Point<i64> {
@@ -223,16 +226,14 @@ impl<'a> GraphBuilder<'a> {
                     .map_or_default(|(edge, advance)| {
                         *advance
                             * (Scale::new(1.0)
-                                - PER_BOUNDARY
-                                    * Scale::new(
-                                        self.layout.edges[edge].boundaries.last().unwrap().0 as f64,
-                                    ))
+                                - boundary_position(
+                                    *self.layout.edges[edge].boundaries.last().unwrap(),
+                                ))
                     }),
             point
                 + clockwise.zip(forwards).map_or_default(|(edge, advance)| {
                     *advance
-                        * PER_BOUNDARY
-                        * (self.layout.edges[edge].boundaries.first().unwrap().0 as f64)
+                        * boundary_position(*self.layout.edges[edge].boundaries.first().unwrap())
                 }),
         );
         self.land(self.layout.corner(corner), Some((point, anchor)));
@@ -251,8 +252,8 @@ impl<'a> GraphBuilder<'a> {
             .enumerate()
         {
             let anchor = Segment(
-                offset + *advance * PER_BOUNDARY * ledge.boundaries[idx].0 as f64,
-                offset + *advance * PER_BOUNDARY * ledge.boundaries[idx + 1].0 as f64,
+                offset + *advance * boundary_position(ledge.boundaries[idx]),
+                offset + *advance * boundary_position(ledge.boundaries[idx + 1]),
             );
             let point = anchor.0 + (anchor.1 - anchor.0) * 0.5;
             self.land(land, Some((point, anchor)));
