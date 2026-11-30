@@ -2,6 +2,10 @@ import { mapState } from "./state";
 import { renderBoards } from "./map";
 import "./interaction";
 import initializeWasm, { layout_svg } from "./wasm/pkg/psi_wasm.js"
+import type { LayoutId } from "./types";
 
 await initializeWasm()
-renderBoards(mapState.boards, (board, scale) => layout_svg({ layout: board.layout, scale: scale }));
+
+const renderSvg = (layout: LayoutId, scale: number) => layout_svg({ layout: layout, scale: scale });
+
+renderBoards(mapState.boards, renderSvg);
