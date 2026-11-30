@@ -25,3 +25,7 @@ psi-topology = { path = "../psi-topology" }
 
 [dev-dependencies]
 rstest.workspace = true
+
+[build-dependencies]
+image.workspace = true
+zip.workspace = true

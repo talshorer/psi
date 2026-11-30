@@ -30,7 +30,7 @@ impl<'a> PsiSvgTextures<'a> {
             self.jungle
                 .as_ref()
                 .map(Cow::as_ref)
-                .unwrap_or(include_bytes!("../assets/terrain-textures/jungle.png")),
+                .unwrap_or(include_bytes!(concat!(env!("OUT_DIR"), "/jungle.png"))),
             scale,
         )?;
         write_texture_pattern(
@@ -39,7 +39,7 @@ impl<'a> PsiSvgTextures<'a> {
             self.mountain
                 .as_ref()
                 .map(Cow::as_ref)
-                .unwrap_or(include_bytes!("../assets/terrain-textures/mountain.png")),
+                .unwrap_or(include_bytes!(concat!(env!("OUT_DIR"), "/mountain.png"))),
             scale,
         )?;
         write_texture_pattern(
@@ -48,7 +48,7 @@ impl<'a> PsiSvgTextures<'a> {
             self.sands
                 .as_ref()
                 .map(Cow::as_ref)
-                .unwrap_or(include_bytes!("../assets/terrain-textures/sands.png")),
+                .unwrap_or(include_bytes!(concat!(env!("OUT_DIR"), "/sands.png"))),
             scale,
         )?;
         write_texture_pattern(
@@ -57,7 +57,7 @@ impl<'a> PsiSvgTextures<'a> {
             self.wetlands
                 .as_ref()
                 .map(Cow::as_ref)
-                .unwrap_or(include_bytes!("../assets/terrain-textures/wetlands.png")),
+                .unwrap_or(include_bytes!(concat!(env!("OUT_DIR"), "/wetlands.png"))),
             scale,
         )?;
         write_texture_pattern(
@@ -66,7 +66,7 @@ impl<'a> PsiSvgTextures<'a> {
             self.ocean
                 .as_ref()
                 .map(Cow::as_ref)
-                .unwrap_or(include_bytes!("../assets/terrain-textures/ocean.png")),
+                .unwrap_or(include_bytes!(concat!(env!("OUT_DIR"), "/ocean.png"))),
             scale,
         )?;
         Ok(())
