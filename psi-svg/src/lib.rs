@@ -84,7 +84,7 @@ fn ocean(tilt: &Tilt) -> Poly {
     let mut poly = PolyBuilder::default();
     poly.push(UNIT_SQUARE_CORNERS[Corner::Clock1]);
     poly.push(UNIT_SQUARE_CORNERS[Corner::Clock11]);
-    poly.push(UnitSquarePoint::new(-tilt.cos, 1.0));
+    poly.push(UnitSquarePoint::new(-tilt.cos, 0.5));
     poly.poly()
 }
 
