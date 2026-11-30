@@ -14,16 +14,22 @@
             <h1>PSI</h1>
         </header>
 
-        <div id="map-container">
-            <svg id="map">
-                <defs>
-                    <linearGradient id="board-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop class="board-gradient-start" offset="0%" />
-                        <stop class="board-gradient-end" offset="100%" />
-                    </linearGradient>
-                </defs>
-                <g id="boards" />
-            </svg>
+        <div id="workspace">
+            <aside id="board-tray" aria-label="Premade boards">
+                <div id="board-tray-items"></div>
+            </aside>
+
+            <div id="map-container">
+                <svg id="map">
+                    <defs>
+                        <linearGradient id="board-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop class="board-gradient-start" offset="0%" />
+                            <stop class="board-gradient-end" offset="100%" />
+                        </linearGradient>
+                    </defs>
+                    <g id="boards" />
+                </svg>
+            </div>
         </div>
     </main>
 
