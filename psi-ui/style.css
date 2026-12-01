@@ -44,6 +44,18 @@ header h1 {
     border-right: 1px solid #ccc;
 }
 
+#board-tray-items {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+}
+
+#board-tray-items img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
 #map-container {
     min-width: 0;
     min-height: 0;

@@ -1,6 +1,6 @@
 export type BoardId = string;
 
-export type LayoutId = "A" | "B" | "C";
+export type LayoutId = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H";
 
 export interface Point {
     x: number;
