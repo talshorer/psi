@@ -29,6 +29,7 @@ export function renderTray(
         image.src = asset.url;
         image.style.width = `${asset.width * previewScale}px`;
         image.style.height = `${asset.height * previewScale}px`;
+        image.draggable = false;
 
         card.append(image);
         tray.appendChild(card);

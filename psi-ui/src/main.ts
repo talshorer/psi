@@ -12,4 +12,4 @@ const renderSvg = (layout: LayoutId, scale: number) => layout_svg({ layout: layo
 
 renderBoards(mapState.boards, renderSvg);
 renderTray(renderSvg);
-registerEventListeners();
+registerEventListeners(renderSvg);

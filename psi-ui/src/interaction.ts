@@ -5,8 +5,9 @@ import {
     clientToMapPoint,
     updateBoard,
     findSnapDelta,
+    renderBoards,
 } from "./map";
-import type { Board, Point } from "./types";
+import type { Board, LayoutId, Point } from "./types";
 
 const svg = getMapElement();
 
@@ -63,6 +64,33 @@ function clickBoard(event: PointerEvent): void {
     workspace.setPointerCapture(event.pointerId);
 }
 
+function clickTray(
+    event: PointerEvent,
+    renderSvg: (layout: LayoutId, scale: number) => string,
+): void {
+    const template = event.target instanceof Element
+        ? event.target.closest<HTMLElement>(".board-template")
+        : null;
+
+    if (!template) {
+        return;
+    }
+
+    const pointer = clientToMapPoint(event.clientX, event.clientY);
+    const id = crypto.randomUUID();
+    const board = {
+        id: id,
+        layout: template.dataset.layout as LayoutId,
+        position: pointer,
+        rotation: 0
+    };
+    mapState.boards.push(board);
+    workspace.setPointerCapture(event.pointerId);
+    // TODO can we not rerender everything every time?
+    renderBoards(mapState.boards, renderSvg);
+    startDrag(board, id, "tray", pointer);
+}
+
 function releaseBoard(event: PointerEvent): void {
     const drag = interactionState.drag;
 
@@ -91,9 +119,12 @@ function releaseBoard(event: PointerEvent): void {
     interactionState.drag = null;
 }
 
-export function registerEventListeners(): void {
+export function registerEventListeners(
+    renderSvg: (layout: LayoutId, scale: number) => string,
+): void {
     workspace.addEventListener("pointerdown", (event) => {
         clickBoard(event);
+        clickTray(event, renderSvg);
     });
 
     workspace.addEventListener("pointermove", (event) => {
