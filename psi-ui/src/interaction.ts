@@ -24,7 +24,7 @@ function setBoardHeld(boardId: string, held: boolean): void {
     mapSetBoardHeld(boardId, held);
 }
 
-workspace.addEventListener("pointerdown", (event) => {
+function clickBoard(event: PointerEvent): void {
     const boardId = event.target instanceof Element
         ? event.target.closest<SVGGElement>(".board")?.dataset.boardId
         : null;
@@ -51,6 +51,10 @@ workspace.addEventListener("pointerdown", (event) => {
 
     setBoardHeld(boardId, true);
     workspace.setPointerCapture(event.pointerId);
+}
+
+workspace.addEventListener("pointerdown", (event) => {
+    clickBoard(event);
 });
 
 workspace.addEventListener("pointermove", (event) => {
