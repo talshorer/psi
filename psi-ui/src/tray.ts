@@ -1,4 +1,5 @@
 import type { LayoutId } from "./types";
+import { BOARD_SVG_SCALE, getSvgAsset } from "./svg-assets";
 
 const BOARD_LAYOUTS: LayoutId[] = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
@@ -22,9 +23,11 @@ export function renderTray(
 
         const image = document.createElement("img");
         image.alt = `Layout ${layout}`;
-        image.src = URL.createObjectURL(
-            new Blob([renderSvg(layout, TRAY_SCALE)], { type: "image/svg+xml" }),
-        );
+        const asset = getSvgAsset(layout, renderSvg);
+        const previewScale = TRAY_SCALE / BOARD_SVG_SCALE;
+        image.src = asset.url;
+        image.style.width = `${asset.width * previewScale}px`;
+        image.style.height = `${asset.height * previewScale}px`;
 
         card.append(image);
         tray.appendChild(card);

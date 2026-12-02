@@ -1,30 +1,19 @@
 import type { Board, BoardEdge, LayoutId, Point } from "./types";
-
-const BOARD_SCALE = 150;
+import { BOARD_SVG_SCALE, getSvgAsset, type SvgAsset } from "./svg-assets";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-function createBoardElement(board: Board, svgMarkup: string): SVGGElement {
+function createBoardElement(board: Board, asset: SvgAsset): SVGGElement {
     const group = document.createElementNS(SVG_NS, "g");
     group.dataset.boardId = board.id;
     group.classList.add("board");
 
-    const sourceDoc = new DOMParser().parseFromString(
-        svgMarkup,
-        "image/svg+xml",
-    );
-    const root = sourceDoc.documentElement as unknown as SVGSVGElement;
-    if (root.localName !== "svg") {
-        throw new Error("Could not parse rendered SVG");
-    }
-    const { width, height } = root.viewBox.baseVal;
-
     const image = document.createElementNS(SVG_NS, "image");
-    image.setAttribute("href", URL.createObjectURL(new Blob([svgMarkup], { type: "image/svg+xml" })));
-    image.setAttribute("x", `${-width / 2}`);
-    image.setAttribute("y", `${-height / 2}`);
-    image.setAttribute("width", `${width}`);
-    image.setAttribute("height", `${height}`);
+    image.setAttribute("href", asset.url);
+    image.setAttribute("x", `${-asset.width / 2}`);
+    image.setAttribute("y", `${-asset.height / 2}`);
+    image.setAttribute("width", `${asset.width}`);
+    image.setAttribute("height", `${asset.height}`);
     group.appendChild(image);
 
     updateBoardElement(group, board);
@@ -40,7 +29,7 @@ function updateBoardElement(group: SVGGElement, board: Board): void {
 
 export function renderBoards(
     boards: Board[],
-    renderSvg: (board: LayoutId, scale: number) => string,
+    renderSvg: (layout: LayoutId, scale: number) => string,
 ): void {
     const svg = document.querySelector<SVGSVGElement>("#boards");
 
@@ -48,18 +37,10 @@ export function renderBoards(
         throw new Error("Could not find #boards");
     }
 
-    const oldUrls = [...svg.querySelectorAll("image")]
-        .map((image) => image.getAttribute("href"))
-        .filter((url): url is string => url?.startsWith("blob:") ?? false);
-
     svg.replaceChildren();
 
-    for (const url of oldUrls) {
-        URL.revokeObjectURL(url);
-    }
-
     for (const board of boards) {
-        svg.appendChild(createBoardElement(board, renderSvg(board.layout, BOARD_SCALE)));
+        svg.appendChild(createBoardElement(board, getSvgAsset(board.layout, renderSvg)));
     }
 }
 
@@ -114,13 +95,13 @@ export function setBoardHeld(boardId: string, held: boolean): void {
     group.classList.toggle("held", held);
 }
 
-const VIEWBOX_WIDTH = BOARD_SCALE * 1.5;
-const VIEWBOX_HEIGHT = BOARD_SCALE * Math.sin(Math.PI / 3);
+const VIEWBOX_WIDTH = BOARD_SVG_SCALE * 1.5;
+const VIEWBOX_HEIGHT = BOARD_SVG_SCALE * Math.sin(Math.PI / 3);
 
 const LOCAL_CORNERS: Record<"Clock1" | "Clock5" | "Clock7" | "Clock11", Point> = {
-    Clock1: { x: -BOARD_SCALE / 4, y: -VIEWBOX_HEIGHT / 2 },
+    Clock1: { x: -BOARD_SVG_SCALE / 4, y: -VIEWBOX_HEIGHT / 2 },
     Clock5: { x: VIEWBOX_WIDTH / 2, y: -VIEWBOX_HEIGHT / 2 },
-    Clock7: { x: BOARD_SCALE / 4, y: VIEWBOX_HEIGHT / 2 },
+    Clock7: { x: BOARD_SVG_SCALE / 4, y: VIEWBOX_HEIGHT / 2 },
     Clock11: { x: -VIEWBOX_WIDTH / 2, y: VIEWBOX_HEIGHT / 2 },
 };
 
@@ -146,8 +127,8 @@ export function getSnapEdges(board: Board): BoardEdge[] {
     }));
 }
 
-const MAX_SNAP_DISTANCE = BOARD_SCALE / 5;
-const MAX_EDGE_MISMATCH = BOARD_SCALE / 10;
+const MAX_SNAP_DISTANCE = BOARD_SVG_SCALE / 5;
+const MAX_EDGE_MISMATCH = BOARD_SVG_SCALE / 10;
 
 export function findSnapDelta(moving: Board, boards: Board[]): Point | null {
     const movingEdges = getSnapEdges(moving);
