@@ -9,6 +9,16 @@ import {
 
 const svg = getMapElement();
 
+const workspace = (() => {
+    const workspace = document.querySelector<HTMLDivElement>("#workspace");
+
+    if (!workspace) {
+        throw new Error("Could not find #workspace");
+    }
+
+    return workspace!;
+})();
+
 function setBoardHeld(boardId: string, held: boolean): void {
     interactionState.heldBoard = held ? boardId : null;
     svg.classList.toggle("dragging", held);
@@ -23,7 +33,7 @@ function boardAtPoint(target: EventTarget | null): string | null {
     return target.closest<SVGGElement>(".board")?.dataset.boardId ?? null;
 }
 
-svg.addEventListener("pointerdown", (event) => {
+workspace.addEventListener("pointerdown", (event) => {
     const boardId = boardAtPoint(event.target);
 
     if (!boardId) {
@@ -38,7 +48,7 @@ svg.addEventListener("pointerdown", (event) => {
 
     setBoardHeld(boardId, true);
 
-    svg.setPointerCapture(event.pointerId);
+    workspace.setPointerCapture(event.pointerId);
 
     const pointer = clientToMapPoint(event.clientX, event.clientY);
     interactionState.dragOffset = {
@@ -47,7 +57,7 @@ svg.addEventListener("pointerdown", (event) => {
     };
 });
 
-svg.addEventListener("pointermove", (event) => {
+workspace.addEventListener("pointermove", (event) => {
     const boardId = interactionState.heldBoard;
 
     if (!boardId) {
@@ -89,15 +99,15 @@ function releaseBoard(event: PointerEvent): void {
 
     setBoardHeld(boardId, false);
 
-    if (svg.hasPointerCapture(event.pointerId)) {
-        svg.releasePointerCapture(event.pointerId);
+    if (workspace.hasPointerCapture(event.pointerId)) {
+        workspace.releasePointerCapture(event.pointerId);
     }
 
     interactionState.dragOffset = null;
 }
 
-svg.addEventListener("pointerup", releaseBoard);
-svg.addEventListener("pointercancel", releaseBoard);
+workspace.addEventListener("pointerup", releaseBoard);
+workspace.addEventListener("pointercancel", releaseBoard);
 
 svg.addEventListener(
     "wheel",
