@@ -20,7 +20,6 @@ const workspace = (() => {
 })();
 
 function setBoardHeld(boardId: string, held: boolean): void {
-    interactionState.heldBoard = held ? boardId : null;
     svg.classList.toggle("dragging", held);
     mapSetBoardHeld(boardId, held);
 }
@@ -46,46 +45,47 @@ workspace.addEventListener("pointerdown", (event) => {
         return;
     }
 
-    setBoardHeld(boardId, true);
-
-    workspace.setPointerCapture(event.pointerId);
-
     const pointer = clientToMapPoint(event.clientX, event.clientY);
-    interactionState.dragOffset = {
-        x: board.position.x - pointer.x,
-        y: board.position.y - pointer.y,
+    interactionState.drag = {
+        boardId,
+        origin: "map",
+        offset: {
+            x: board.position.x - pointer.x,
+            y: board.position.y - pointer.y,
+        },
     };
+
+    setBoardHeld(boardId, true);
+    workspace.setPointerCapture(event.pointerId);
 });
 
 workspace.addEventListener("pointermove", (event) => {
-    const boardId = interactionState.heldBoard;
+    const drag = interactionState.drag;
 
-    if (!boardId) {
+    if (!drag) {
         return;
     }
 
-    const board = mapState.boards.find((board) => board.id === boardId);
+    const board = mapState.boards.find((board) => board.id === drag.boardId);
 
     if (!board) {
         return;
     }
 
-    if (interactionState.dragOffset) {
-        const pointer = clientToMapPoint(event.clientX, event.clientY);
-        board.position.x = pointer.x + interactionState.dragOffset.x;
-        board.position.y = pointer.y + interactionState.dragOffset.y;
-        updateBoard(board);
-    }
+    const pointer = clientToMapPoint(event.clientX, event.clientY);
+    board.position.x = pointer.x + drag.offset.x;
+    board.position.y = pointer.y + drag.offset.y;
+    updateBoard(board);
 });
 
 function releaseBoard(event: PointerEvent): void {
-    const boardId = interactionState.heldBoard;
+    const drag = interactionState.drag;
 
-    if (!boardId) {
+    if (!drag) {
         return;
     }
 
-    const board = mapState.boards.find((board) => board.id === boardId);
+    const board = mapState.boards.find((board) => board.id === drag.boardId);
 
     if (board) {
         const delta = findSnapDelta(board, mapState.boards);
@@ -97,13 +97,13 @@ function releaseBoard(event: PointerEvent): void {
         }
     }
 
-    setBoardHeld(boardId, false);
+    setBoardHeld(drag.boardId, false);
 
     if (workspace.hasPointerCapture(event.pointerId)) {
         workspace.releasePointerCapture(event.pointerId);
     }
 
-    interactionState.dragOffset = null;
+    interactionState.drag = null;
 }
 
 workspace.addEventListener("pointerup", releaseBoard);
@@ -117,7 +117,7 @@ svg.addEventListener(
             return;
         }
 
-        const boardId = interactionState.heldBoard;
+        const boardId = interactionState.drag?.boardId;
 
         if (!boardId) {
             return;

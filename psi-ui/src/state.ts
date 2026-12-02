@@ -24,6 +24,5 @@ export const mapState: MapState = {
 };
 
 export const interactionState: InteractionState = {
-    heldBoard: null,
-    dragOffset: null,
+    drag: null,
 };

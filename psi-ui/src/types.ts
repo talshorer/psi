@@ -23,7 +23,12 @@ export interface MapState {
     boards: Board[];
 }
 
+export interface BoardDrag {
+    boardId: BoardId;
+    origin: "map" | "tray";
+    offset: Point;
+}
+
 export interface InteractionState {
-    heldBoard: BoardId | null;
-    dragOffset: Point | null;
+    drag: BoardDrag | null;
 }
