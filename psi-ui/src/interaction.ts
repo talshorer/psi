@@ -1,5 +1,11 @@
 import { interactionState, mapState } from "./state";
-import { setBoardHeld as mapSetBoardHeld, getMapElement, updateBoard, findSnapDelta } from "./map";
+import {
+    setBoardHeld as mapSetBoardHeld,
+    getMapElement,
+    clientToMapPoint,
+    updateBoard,
+    findSnapDelta,
+} from "./map";
 
 const svg = getMapElement();
 
@@ -34,9 +40,10 @@ svg.addEventListener("pointerdown", (event) => {
 
     svg.setPointerCapture(event.pointerId);
 
+    const pointer = clientToMapPoint(event.clientX, event.clientY);
     interactionState.dragOffset = {
-        x: board.position.x - event.clientX,
-        y: board.position.y - event.clientY,
+        x: board.position.x - pointer.x,
+        y: board.position.y - pointer.y,
     };
 });
 
@@ -54,8 +61,9 @@ svg.addEventListener("pointermove", (event) => {
     }
 
     if (interactionState.dragOffset) {
-        board.position.x = event.clientX + interactionState.dragOffset.x;
-        board.position.y = event.clientY + interactionState.dragOffset.y;
+        const pointer = clientToMapPoint(event.clientX, event.clientY);
+        board.position.x = pointer.x + interactionState.dragOffset.x;
+        board.position.y = pointer.y + interactionState.dragOffset.y;
         updateBoard(board);
     }
 });

@@ -74,6 +74,22 @@ export function getMapElement(): SVGSVGElement {
     return svg;
 }
 
+export function clientToMapPoint(clientX: number, clientY: number): Point {
+    const svg = getMapElement();
+    const screenMatrix = svg.getScreenCTM();
+
+    if (!screenMatrix) {
+        throw new Error("Could not get the map's screen transform");
+    }
+
+    const point = svg.createSVGPoint();
+    point.x = clientX;
+    point.y = clientY;
+
+    const mapPoint = point.matrixTransform(screenMatrix.inverse());
+    return { x: mapPoint.x, y: mapPoint.y };
+}
+
 export function updateBoard(board: Board): void {
     const group = getMapElement().querySelector<SVGGElement>(
         `[data-board-id="${board.id}"]`,
