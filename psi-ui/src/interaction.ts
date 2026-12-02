@@ -63,29 +63,6 @@ function clickBoard(event: PointerEvent): void {
     workspace.setPointerCapture(event.pointerId);
 }
 
-workspace.addEventListener("pointerdown", (event) => {
-    clickBoard(event);
-});
-
-workspace.addEventListener("pointermove", (event) => {
-    const drag = interactionState.drag;
-
-    if (!drag) {
-        return;
-    }
-
-    const board = mapState.boards.find((board) => board.id === drag.boardId);
-
-    if (!board) {
-        return;
-    }
-
-    const pointer = clientToMapPoint(event.clientX, event.clientY);
-    board.position.x = pointer.x + drag.offset.x;
-    board.position.y = pointer.y + drag.offset.y;
-    updateBoard(board);
-});
-
 function releaseBoard(event: PointerEvent): void {
     const drag = interactionState.drag;
 
@@ -113,6 +90,29 @@ function releaseBoard(event: PointerEvent): void {
 
     interactionState.drag = null;
 }
+
+workspace.addEventListener("pointerdown", (event) => {
+    clickBoard(event);
+});
+
+workspace.addEventListener("pointermove", (event) => {
+    const drag = interactionState.drag;
+
+    if (!drag) {
+        return;
+    }
+
+    const board = mapState.boards.find((board) => board.id === drag.boardId);
+
+    if (!board) {
+        return;
+    }
+
+    const pointer = clientToMapPoint(event.clientX, event.clientY);
+    board.position.x = pointer.x + drag.offset.x;
+    board.position.y = pointer.y + drag.offset.y;
+    updateBoard(board);
+});
 
 workspace.addEventListener("pointerup", releaseBoard);
 workspace.addEventListener("pointercancel", releaseBoard);
