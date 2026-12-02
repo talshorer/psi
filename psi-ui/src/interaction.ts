@@ -24,16 +24,10 @@ function setBoardHeld(boardId: string, held: boolean): void {
     mapSetBoardHeld(boardId, held);
 }
 
-function boardAtPoint(target: EventTarget | null): string | null {
-    if (!(target instanceof Element)) {
-        return null;
-    }
-
-    return target.closest<SVGGElement>(".board")?.dataset.boardId ?? null;
-}
-
 workspace.addEventListener("pointerdown", (event) => {
-    const boardId = boardAtPoint(event.target);
+    const boardId = event.target instanceof Element
+        ? event.target.closest<SVGGElement>(".board")?.dataset.boardId
+        : null;
 
     if (!boardId) {
         return;
