@@ -20,6 +20,7 @@ export function renderTray(
         const card = document.createElement("div");
         card.classList.add("board-template");
         card.dataset.layout = layout;
+        card.setAttribute("aria-label", `Add layout ${layout}`);
 
         const image = document.createElement("img");
         image.alt = `Layout ${layout}`;

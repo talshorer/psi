@@ -56,6 +56,11 @@ header h1 {
     height: auto;
 }
 
+.board-template {
+    cursor: grab;
+    border-radius: 4px;
+}
+
 #map-container {
     min-width: 0;
     min-height: 0;
