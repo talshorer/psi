@@ -91,56 +91,58 @@ function releaseBoard(event: PointerEvent): void {
     interactionState.drag = null;
 }
 
-workspace.addEventListener("pointerdown", (event) => {
-    clickBoard(event);
-});
+export function registerEventListeners(): void {
+    workspace.addEventListener("pointerdown", (event) => {
+        clickBoard(event);
+    });
 
-workspace.addEventListener("pointermove", (event) => {
-    const drag = interactionState.drag;
+    workspace.addEventListener("pointermove", (event) => {
+        const drag = interactionState.drag;
 
-    if (!drag) {
-        return;
-    }
-
-    const board = mapState.boards.find((board) => board.id === drag.boardId);
-
-    if (!board) {
-        return;
-    }
-
-    const pointer = clientToMapPoint(event.clientX, event.clientY);
-    board.position.x = pointer.x + drag.offset.x;
-    board.position.y = pointer.y + drag.offset.y;
-    updateBoard(board);
-});
-
-workspace.addEventListener("pointerup", releaseBoard);
-workspace.addEventListener("pointercancel", releaseBoard);
-
-svg.addEventListener(
-    "wheel",
-    (event) => {
-        const direction = Math.sign(event.deltaY);
-        if (direction === 0) {
+        if (!drag) {
             return;
         }
 
-        const boardId = interactionState.drag?.boardId;
-
-        if (!boardId) {
-            return;
-        }
-
-        event.preventDefault();
-
-        const board = mapState.boards.find((board) => board.id === boardId);
+        const board = mapState.boards.find((board) => board.id === drag.boardId);
 
         if (!board) {
             return;
         }
 
-        board.rotation += direction * 15;
+        const pointer = clientToMapPoint(event.clientX, event.clientY);
+        board.position.x = pointer.x + drag.offset.x;
+        board.position.y = pointer.y + drag.offset.y;
         updateBoard(board);
-    },
-    { passive: false },
-);
+    });
+
+    workspace.addEventListener("pointerup", releaseBoard);
+    workspace.addEventListener("pointercancel", releaseBoard);
+
+    svg.addEventListener(
+        "wheel",
+        (event) => {
+            const direction = Math.sign(event.deltaY);
+            if (direction === 0) {
+                return;
+            }
+
+            const boardId = interactionState.drag?.boardId;
+
+            if (!boardId) {
+                return;
+            }
+
+            event.preventDefault();
+
+            const board = mapState.boards.find((board) => board.id === boardId);
+
+            if (!board) {
+                return;
+            }
+
+            board.rotation += direction * 15;
+            updateBoard(board);
+        },
+        { passive: false },
+    );
+}
