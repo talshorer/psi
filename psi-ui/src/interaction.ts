@@ -6,6 +6,7 @@ import {
     updateBoard,
     findSnapDelta,
 } from "./map";
+import type { Board, Point } from "./types";
 
 const svg = getMapElement();
 
@@ -24,6 +25,24 @@ function setBoardHeld(boardId: string, held: boolean): void {
     mapSetBoardHeld(boardId, held);
 }
 
+function startDrag(
+    board: Board,
+    boardId: string,
+    origin: "map" | "tray",
+    pointer: Point,
+): void {
+    interactionState.drag = {
+        boardId,
+        origin,
+        offset: {
+            x: board.position.x - pointer.x,
+            y: board.position.y - pointer.y,
+        },
+    };
+
+    setBoardHeld(boardId, true);
+}
+
 function clickBoard(event: PointerEvent): void {
     const boardId = event.target instanceof Element
         ? event.target.closest<SVGGElement>(".board")?.dataset.boardId
@@ -40,16 +59,7 @@ function clickBoard(event: PointerEvent): void {
     }
 
     const pointer = clientToMapPoint(event.clientX, event.clientY);
-    interactionState.drag = {
-        boardId,
-        origin: "map",
-        offset: {
-            x: board.position.x - pointer.x,
-            y: board.position.y - pointer.y,
-        },
-    };
-
-    setBoardHeld(boardId, true);
+    startDrag(board, boardId, "map", pointer);
     workspace.setPointerCapture(event.pointerId);
 }
 
