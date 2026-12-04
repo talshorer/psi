@@ -18,6 +18,16 @@ homepage = "TODO"
 description = "TODO"
 readme = "TODO"
 
+[workspace.lints.clippy]
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+enum_glob_use = "warn"
+mutex_integer = "warn"
+redundant_clone = "warn"
+redundant_closure = "warn"
+type_repetition_in_bounds = "warn"
+useless_let_if_seq = "warn"
+
 [workspace.dependencies]
 base64 = "0.22.1"
 boostvoronoi = "0.12.1"

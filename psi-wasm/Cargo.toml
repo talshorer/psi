@@ -12,6 +12,9 @@ readme.workspace = true
 [lib]
 crate-type = ["cdylib"]
 
+[lints]
+workspace = true
+
 [dependencies]
 serde-wasm-bindgen.workspace = true
 serde.workspace = true
