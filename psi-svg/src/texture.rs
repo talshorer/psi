@@ -90,8 +90,8 @@ fn write_texture_pattern(
     scale: Scale<f64, TexturePixel, Pixel>,
 ) -> std::fmt::Result {
     let (pixel_width, pixel_height) = png_dimensions(png);
-    let width = pixel_width as f64 * scale.get();
-    let height = pixel_height as f64 * scale.get();
+    let width = f64::from(pixel_width) * scale.get();
+    let height = f64::from(pixel_height) * scale.get();
     let data_uri = format!("data:image/png;base64,{}", STANDARD.encode(png));
     writeln!(
         out,

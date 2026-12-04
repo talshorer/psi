@@ -21,6 +21,7 @@ readme = "TODO"
 [workspace.lints.clippy]
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
+cast_lossless = "warn"
 enum_glob_use = "warn"
 mutex_integer = "warn"
 redundant_clone = "warn"

@@ -75,7 +75,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let svg = psi_svg::from_layout(
         &layout,
         700.0,
-        args.theta.unwrap_or(60) as f64 * std::f64::consts::PI / 180.0,
+        f64::from(args.theta.unwrap_or(60)) * std::f64::consts::PI / 180.0,
         &args.algo.unwrap_or_default().algo(args.config.as_deref())?,
         &PsiSvgTextures::default(),
     )?;
