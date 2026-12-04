@@ -328,17 +328,20 @@ impl<I: Iterator<Item = LayoutEdgeIterItem>> Iterator for LayoutEdgeLinkIter<I> 
             }
             Some((a.land, b.land))
         } else {
-            debug_assert!({
-                // One of the iterators is exhausted. The other should be one element away from
-                // being exhausted.
-                let it = if self.a.peek().is_none() {
-                    &mut self.b
-                } else {
-                    &mut self.a
-                };
-                it.next();
-                it.peek().is_none()
-            });
+            #[expect(clippy::debug_assert_with_mut_call, reason = "`.peek` is idempotent")]
+            {
+                debug_assert!({
+                    // One of the iterators is exhausted. The other should be one element away from
+                    // being exhausted.
+                    let it = if self.a.peek().is_none() {
+                        &mut self.b
+                    } else {
+                        &mut self.a
+                    };
+                    it.next();
+                    it.peek().is_none()
+                });
+            }
             None
         }
     }
