@@ -71,11 +71,13 @@ export function clientToMapPoint(clientX: number, clientY: number): Point {
     return { x: mapPoint.x, y: mapPoint.y };
 }
 
-export function updateBoard(board: Board): void {
-    const group = getMapElement().querySelector<SVGGElement>(
-        `[data-board-id="${board.id}"]`,
-    );
+function getBoardElement(boardId: string): SVGGElement | null {
+    const svg = getMapElement();
+    return svg.querySelector<SVGGElement>(`[data-board-id="${boardId}"]`);
+}
 
+export function updateBoard(board: Board): void {
+    const group = getBoardElement(board.id);
     if (!group) {
         throw new Error(`Could not find board ${board.id}`);
     }
@@ -84,10 +86,7 @@ export function updateBoard(board: Board): void {
 }
 
 export function setBoardHeld(boardId: string, held: boolean): void {
-    const group = getMapElement().querySelector<SVGGElement>(
-        `[data-board-id="${boardId}"]`,
-    );
-
+    const group = getBoardElement(boardId);
     if (!group) {
         return;
     }
