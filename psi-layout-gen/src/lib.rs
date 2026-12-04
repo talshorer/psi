@@ -211,30 +211,28 @@ impl LayoutGeneratorBalance {
 
     fn coastal_count(&self, rng: &mut Rng) -> usize {
         match self {
-            LayoutGeneratorBalance::Balanced(_) => 3,
-            LayoutGeneratorBalance::Unbalanced(weights) => {
-                Self::weighted(rng, &weights.coastal_count)
-            }
+            Self::Balanced(_) => 3,
+            Self::Unbalanced(weights) => Self::weighted(rng, &weights.coastal_count),
         }
     }
 
     fn land_count(&self, rng: &mut Rng) -> usize {
         match self {
-            LayoutGeneratorBalance::Balanced(_) => 8,
-            LayoutGeneratorBalance::Unbalanced(weights) => Self::weighted(rng, &weights.land_count),
+            Self::Balanced(_) => 8,
+            Self::Unbalanced(weights) => Self::weighted(rng, &weights.land_count),
         }
     }
 
     fn envelope_counts(&self, rng: &mut Rng) -> [usize; 3] {
         match self {
-            LayoutGeneratorBalance::Balanced(weights) => {
+            Self::Balanced(weights) => {
                 let total = Self::weighted(rng, &weights.envelope_count);
                 let clock3 = Self::weighted(rng, &weights.edge_clock3_count);
                 let clock6 = Self::weighted(rng, &weights.edge_clock6_count);
                 let clock9 = total + 2 - clock3 - clock6;
                 [clock3, clock6, clock9]
             }
-            LayoutGeneratorBalance::Unbalanced(weights) => [
+            Self::Unbalanced(weights) => [
                 Self::weighted(rng, &weights.edge_land_count),
                 Self::weighted(rng, &weights.edge_land_count),
                 Self::weighted(rng, &weights.edge_land_count),
@@ -244,11 +242,11 @@ impl LayoutGeneratorBalance {
 
     fn terrains(&self, count: usize, rng: &mut Rng) -> Vec<char> {
         let mut terrains = match self {
-            LayoutGeneratorBalance::Balanced(_) => {
+            Self::Balanced(_) => {
                 assert_eq!(count, 8);
                 vec!['M', 'M', 'J', 'J', 'S', 'S', 'W', 'W']
             }
-            LayoutGeneratorBalance::Unbalanced(weights) => (0..count)
+            Self::Unbalanced(weights) => (0..count)
                 .map(|_| Self::weighted(rng, &weights.terrain))
                 .collect(),
         };

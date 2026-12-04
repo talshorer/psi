@@ -26,6 +26,7 @@ mutex_integer = "warn"
 redundant_clone = "warn"
 redundant_closure = "warn"
 type_repetition_in_bounds = "warn"
+use_self = "warn"
 useless_let_if_seq = "warn"
 
 [workspace.dependencies]

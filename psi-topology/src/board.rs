@@ -66,7 +66,7 @@ impl Land {
         other.link_one_way(self, distance);
     }
 
-    fn links_inner(&self) -> <Vec<(Rc<Land>, Distance)> as IntoIterator>::IntoIter {
+    fn links_inner(&self) -> <Vec<(Rc<Self>, Distance)> as IntoIterator>::IntoIter {
         self.links
             .borrow()
             .values()
@@ -75,7 +75,7 @@ impl Land {
             .into_iter()
     }
 
-    pub fn links(&self) -> impl Iterator<Item = (Rc<Land>, Distance)> {
+    pub fn links(&self) -> impl Iterator<Item = (Rc<Self>, Distance)> {
         self.links_inner()
     }
 
@@ -138,7 +138,7 @@ pub struct BoardKey(Rc<str>);
 
 impl From<&str> for BoardKey {
     fn from(s: &str) -> Self {
-        BoardKey(Rc::from(s))
+        Self(Rc::from(s))
     }
 }
 
@@ -286,7 +286,7 @@ impl Board {
         }
     }
 
-    fn archipelago_links(&self) -> Vec<Rc<Board>> {
+    fn archipelago_links(&self) -> Vec<Rc<Self>> {
         self.inner.borrow().archipelago_links.iter().collect()
     }
 

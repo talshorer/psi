@@ -32,8 +32,8 @@ enum CellKey {
 impl CellKey {
     fn non_ocean_land(&self) -> Option<LandNum> {
         match self {
-            CellKey::Edge(_) | CellKey::Land(LandNum(0)) => None,
-            CellKey::Land(land) => Some(*land),
+            Self::Edge(_) | Self::Land(LandNum(0)) => None,
+            Self::Land(land) => Some(*land),
         }
     }
 }
