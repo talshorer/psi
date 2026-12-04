@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "ci": "tsc && vite build",
     "wasm": "cd ../psi-wasm && wasm-pack build --target web --out-dir ../psi-ui/src/wasm/pkg",
     "dev": "npm run wasm -- --dev && vite",
     "build": "npm run wasm && tsc && vite build"

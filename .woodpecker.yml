@@ -1,0 +1,49 @@
+when:
+  - event: push
+    branch: main
+  - event: pull_request
+
+steps:
+  - name: rust
+    image: rust:slim-bookworm
+    commands:
+      # checks
+      - rustup component add clippy rustfmt
+      - cargo fmt --all -- --check
+      - cargo clippy --workspace --all-targets -- -D warnings
+      - cargo test --workspace
+      # wasm
+      - apt-get update && apt-get install -y curl ca-certificates
+      - curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+      - rustup target add wasm32-unknown-unknown
+      - (cd psi-wasm && wasm-pack build --release --target web --out-dir ../psi-ui/src/wasm/pkg)
+
+  - name: vite
+    image: node:22-bookworm
+    directory: psi-ui
+    commands:
+       - npm ci
+       - npm run ci
+
+  - name: deploy
+    image: alpine:3.22
+    when:
+      - event: push
+        branch: main
+    environment:
+      PAGES_DEPLOY_KEY:
+        from_secret: pages_deploy_key
+    commands:
+      - apk add --no-cache git openssh-client
+      - mkdir -p ~/.ssh
+      - printf '%s\n' "$PAGES_DEPLOY_KEY" > ~/.ssh/id_ed25519
+      - chmod 600 ~/.ssh/id_ed25519
+      - ssh-keyscan -t ed25519 codeberg.org > ~/.ssh/known_hosts
+      - ssh-keygen -lf ~/.ssh/known_hosts -E sha256 | grep -F 'SHA256:mIlxA9k46MmM6qdJOdMnAQpzGxF4WIVVL+fj+wZbw0g'
+      - git -C psi-ui/dist init -b pages
+      - git -C psi-ui/dist config user.name "Woodpecker CI"
+      - git -C psi-ui/dist config user.email "ci@localhost"
+      - git -C psi-ui/dist add -A
+      - git -C psi-ui/dist commit -m "Deploy"
+      - git -C psi-ui/dist remote add origin git@codeberg.org:palimpsest/psi.git
+      - git -C psi-ui/dist push --force origin pages
