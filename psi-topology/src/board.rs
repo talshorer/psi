@@ -83,7 +83,7 @@ impl Land {
         self.key.clone()
     }
 
-    pub fn terrain(&self) -> Terrain {
+    pub const fn terrain(&self) -> Terrain {
         self.terrain
     }
 

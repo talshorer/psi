@@ -73,7 +73,7 @@ impl<'a> PsiSvgTextures<'a> {
     }
 }
 
-pub(crate) fn fill(terrain: Terrain) -> &'static str {
+pub(crate) const fn fill(terrain: Terrain) -> &'static str {
     match terrain {
         Terrain::Jungle => "url(#texture-jungle)",
         Terrain::Mountain => "url(#texture-mountain)",

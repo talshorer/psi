@@ -310,7 +310,7 @@ impl VoronoiLands {
 struct SegmentKey(u32, u32);
 
 impl SegmentKey {
-    fn reverse(&self) -> Self {
+    const fn reverse(&self) -> Self {
         Self(self.1, self.0)
     }
 }

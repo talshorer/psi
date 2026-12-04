@@ -30,7 +30,7 @@ enum CellKey {
 }
 
 impl CellKey {
-    fn non_ocean_land(&self) -> Option<LandNum> {
+    const fn non_ocean_land(&self) -> Option<LandNum> {
         match self {
             Self::Edge(_) | Self::Land(LandNum(0)) => None,
             Self::Land(land) => Some(*land),
@@ -95,7 +95,7 @@ impl VertexDataBuilder {
         }
     }
 
-    fn position(&self) -> UnitSquarePoint {
+    const fn position(&self) -> UnitSquarePoint {
         const MIDPOINT: f64 = 0.5;
         match self.anchor {
             VertexAnchor::None => UnitSquarePoint::new(MIDPOINT, MIDPOINT),
@@ -357,7 +357,7 @@ impl<'a> Graph<'a> {
     }
 
     fn orient_cells(&mut self) {
-        fn idx_wraparound(len: usize, idx1: usize, idx2: usize) -> bool {
+        const fn idx_wraparound(len: usize, idx1: usize, idx2: usize) -> bool {
             idx1 == 0 && idx2 == len - 1
         }
 

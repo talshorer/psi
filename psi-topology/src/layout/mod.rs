@@ -146,7 +146,7 @@ impl Boundary {
     pub const MIN: usize = 1;
     pub const MAX: usize = 6;
 
-    pub(crate) fn add_would_overflow(&self, other: &Self) -> bool {
+    pub(crate) const fn add_would_overflow(&self, other: &Self) -> bool {
         self.0 + other.0 > Self::MAX + 1
     }
 }

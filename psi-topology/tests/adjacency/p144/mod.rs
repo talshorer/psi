@@ -29,7 +29,7 @@ struct ContinentData<'a> {
 }
 
 impl<'a> RegionData<'a> {
-    fn keys(&'a self) -> RegionBoardKeys<'a> {
+    const fn keys(&'a self) -> RegionBoardKeys<'a> {
         RegionBoardKeys(self)
     }
 }
