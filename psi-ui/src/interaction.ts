@@ -6,6 +6,7 @@ import {
     updateBoard,
     findSnapDelta,
     renderBoards,
+    removeBoardElement,
 } from "./map";
 import type { Board, LayoutId, Point } from "./types";
 
@@ -91,6 +92,14 @@ function clickTray(
     startDrag(board, id, "tray", pointer);
 }
 
+function removeBoard(board: Board): void {
+    const index = mapState.boards.findIndex((b) => b.id === board.id);
+    if (index !== -1) {
+        mapState.boards.splice(index, 1);
+    }
+    removeBoardElement(board.id);
+}
+
 function releaseBoard(board: Board): void {
     const delta = findSnapDelta(board, mapState.boards);
 
@@ -111,7 +120,14 @@ function releasePointer(event: PointerEvent): void {
     const board = mapState.boards.find((board) => board.id === drag.boardId);
 
     if (board) {
-        releaseBoard(board);
+        const tray = event.type === "pointerup"
+            ? document.elementFromPoint(event.clientX, event.clientY)?.closest("#board-tray")
+            : null;
+        if (tray) {
+            removeBoard(board);
+        } else {
+            releaseBoard(board);
+        }
     }
 
     setBoardHeld(drag.boardId, false);

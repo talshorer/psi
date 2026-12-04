@@ -94,6 +94,13 @@ export function setBoardHeld(boardId: string, held: boolean): void {
     group.classList.toggle("held", held);
 }
 
+export function removeBoardElement(boardId: string): void {
+    const group = getBoardElement(boardId);
+    if (group) {
+        group.remove();
+    }
+}
+
 const VIEWBOX_WIDTH = BOARD_SVG_SCALE * 1.5;
 const VIEWBOX_HEIGHT = BOARD_SVG_SCALE * Math.sin(Math.PI / 3);
 
