@@ -91,7 +91,17 @@ function clickTray(
     startDrag(board, id, "tray", pointer);
 }
 
-function releaseBoard(event: PointerEvent): void {
+function releaseBoard(board: Board): void {
+    const delta = findSnapDelta(board, mapState.boards);
+
+    if (delta) {
+        board.position.x += delta.x;
+        board.position.y += delta.y;
+        updateBoard(board);
+    }
+}
+
+function releasePointer(event: PointerEvent): void {
     const drag = interactionState.drag;
 
     if (!drag) {
@@ -101,21 +111,13 @@ function releaseBoard(event: PointerEvent): void {
     const board = mapState.boards.find((board) => board.id === drag.boardId);
 
     if (board) {
-        const delta = findSnapDelta(board, mapState.boards);
-
-        if (delta) {
-            board.position.x += delta.x;
-            board.position.y += delta.y;
-            updateBoard(board);
-        }
+        releaseBoard(board);
     }
 
     setBoardHeld(drag.boardId, false);
-
     if (workspace.hasPointerCapture(event.pointerId)) {
         workspace.releasePointerCapture(event.pointerId);
     }
-
     interactionState.drag = null;
 }
 
@@ -146,8 +148,8 @@ export function registerEventListeners(
         updateBoard(board);
     });
 
-    workspace.addEventListener("pointerup", releaseBoard);
-    workspace.addEventListener("pointercancel", releaseBoard);
+    workspace.addEventListener("pointerup", releasePointer);
+    workspace.addEventListener("pointercancel", releasePointer);
 
     svg.addEventListener(
         "wheel",
