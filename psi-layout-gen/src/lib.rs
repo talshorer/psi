@@ -226,11 +226,16 @@ impl LayoutGeneratorBalance<'_> {
     fn envelope_counts(&self, rng: &mut Rng) -> [usize; 3] {
         match self {
             Self::Balanced(weights) => {
-                let total = Self::weighted(rng, weights.envelope_count);
-                let clock3 = Self::weighted(rng, weights.edge_clock3_count);
-                let clock6 = Self::weighted(rng, weights.edge_clock6_count);
-                let clock9 = total + 2 - clock3 - clock6;
-                [clock3, clock6, clock9]
+                for _ in 0..16 {
+                    let total = Self::weighted(rng, weights.envelope_count);
+                    let clock3 = Self::weighted(rng, weights.edge_clock3_count);
+                    let clock6 = Self::weighted(rng, weights.edge_clock6_count);
+                    let clock9 = total + 2 - clock3 - clock6;
+                    if weights.edge_clock3_count.iter().any(|w| clock9 == w.value) {
+                        return [clock3, clock6, clock9];
+                    } // else reroll
+                }
+                panic!("Failed to generate a valid envelope")
             }
             Self::Unbalanced(weights) => [
                 Self::weighted(rng, weights.edge_land_count),
