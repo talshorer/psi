@@ -367,3 +367,62 @@ impl<'a> LayoutGenerator<'a> {
         .layout()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CONFIG: LayoutGeneratorConfig = LayoutGeneratorConfig {
+        balance: LayoutGeneratorBalance::Balanced(LayoutGeneratorBalancedWeights {
+            envelope_count: &[
+                WeightedOption {
+                    value: 5,
+                    weight: 1,
+                },
+                WeightedOption {
+                    value: 6,
+                    weight: 6,
+                },
+                WeightedOption {
+                    value: 7,
+                    weight: 1,
+                },
+            ],
+            edge_clock3_count: &[
+                WeightedOption {
+                    value: 2,
+                    weight: 4,
+                },
+                WeightedOption {
+                    value: 3,
+                    weight: 11,
+                },
+                WeightedOption {
+                    value: 4,
+                    weight: 1,
+                },
+            ],
+            edge_clock6_count: &[
+                WeightedOption {
+                    value: 2,
+                    weight: 5,
+                },
+                WeightedOption {
+                    value: 3,
+                    weight: 3,
+                },
+            ],
+        }),
+        dist_step: 0.2,
+    };
+
+    #[test]
+    fn layout_generator() {
+        let mut seed_rng = Rng::new(0x900d_f00d_0bad_cafe);
+        for _ in 0..1024 {
+            let mut generator = LayoutGenerator::new(seed_rng.next_u64(), &CONFIG);
+            // `generate_layout` already validates the layout.
+            generator.generate_layout();
+        }
+    }
+}
