@@ -1,7 +1,7 @@
 use std::{collections::BTreeMap, fmt::Write as _, ops::Deref, sync::LazyLock};
 
 use enum_map::{EnumMap, enum_map};
-use euclid::{Point2D, Scale, Vector2D};
+use euclid::{Point2D, Scale, Transform2D, Vector2D};
 use psi_topology::layout::{Boundary, Corner, LandNum, Layout, Terrain};
 
 mod for_seg_vor;
@@ -62,29 +62,44 @@ static UNIT_SQUARE_CORNERS: LazyLock<EnumMap<Corner, UnitSquarePoint>> = LazyLoc
     }
 });
 
-struct Tilt {
-    sin: f64,
+type PixelScale = Scale<f64, UnitSquare, Pixel>;
+
+struct PixelTransform {
     cos: f64,
+    scale: PixelScale,
+    tilt: Transform2D<f64, UnitSquare, UnitSquare>,
+    point_to_pixel: Transform2D<f64, UnitSquare, Pixel>,
 }
 
-impl Tilt {
-    fn new(theta: f64) -> Self {
+impl PixelTransform {
+    fn new(theta: f64, scale: f64) -> Self {
+        let cos = f64::cos(theta);
+        let sin = f64::sin(theta);
+        let tilt = Transform2D::new(1.0, 0.0, cos, sin, 0.0, 0.0);
+        let point_to_pixel = tilt
+            .then_scale(1.0, -1.0)
+            .then_translate(Vector2D::new(0.0, sin))
+            .then_scale(scale, scale)
+            .with_destination::<Pixel>();
+        let scale = Scale::new(scale);
         Self {
-            sin: f64::sin(theta),
-            cos: f64::cos(theta),
+            cos,
+            scale,
+            tilt,
+            point_to_pixel,
         }
     }
 
-    fn transform(&self, v: UnitSquarePoint) -> UnitSquarePoint {
-        UnitSquarePoint::new(v.x + self.cos * v.y, self.sin * v.y)
+    fn transform_point(&self, point: UnitSquarePoint) -> Point2D<f64, Pixel> {
+        self.point_to_pixel.transform_point(point)
     }
 }
 
-fn ocean(tilt: &Tilt) -> Poly {
+fn ocean(xform: &PixelTransform) -> Poly {
     let mut poly = PolyBuilder::default();
     poly.push(UNIT_SQUARE_CORNERS[Corner::Clock1]);
     poly.push(UNIT_SQUARE_CORNERS[Corner::Clock11]);
-    poly.push(UnitSquarePoint::new(-tilt.cos, 0.5));
+    poly.push(UnitSquarePoint::new(-xform.cos, 0.5));
     poly.poly()
 }
 
@@ -110,18 +125,13 @@ impl Segment {
     }
 }
 
-type PixelScale = Scale<f64, UnitSquare, Pixel>;
-
-fn poly_path(poly: &Poly, scale: PixelScale, tilt: &Tilt) -> Result<String, std::fmt::Error> {
+fn poly_path(poly: &Poly, xform: &PixelTransform) -> Result<String, std::fmt::Error> {
     let mut path = String::new();
     for (i, segment) in poly.iter().enumerate() {
         let directive = if i == 0 { 'M' } else { 'L' };
         let Segment(v0, v1) = segment;
-        let Point2D { x: x0, y: y0, .. } = tilt.transform(*v0) * scale;
-        let Point2D { x: x1, y: y1, .. } = tilt.transform(*v1) * scale;
-        let height = tilt.sin * scale.get();
-        let y0 = height - y0;
-        let y1 = height - y1;
+        let Point2D { x: x0, y: y0, .. } = xform.transform_point(*v0);
+        let Point2D { x: x1, y: y1, .. } = xform.transform_point(*v1);
         write!(&mut path, "{directive} {x0} {y0} {x1} {y1} ")?
     }
     write!(&mut path, "Z")?;
@@ -132,12 +142,11 @@ struct PolyLands(BTreeMap<LandNum, (Terrain, Poly)>);
 
 fn emit(
     lands: PolyLands,
-    scale: PixelScale,
-    tilt: &Tilt,
+    xform: &PixelTransform,
     textures: &PsiSvgTextures<'_>,
 ) -> Result<String, std::fmt::Error> {
     let mut out = String::new();
-    let viewbox = tilt.transform(UnitSquarePoint::new(1.0, 1.0)) * scale;
+    let viewbox = xform.tilt.transform_point(UnitSquarePoint::new(1.0, 1.0)) * xform.scale;
     writeln!(
         &mut out,
         r#"<svg xmlns="http://www.w3.org/2000/svg"
@@ -152,7 +161,7 @@ fn emit(
         r#"<defs>\n  <clipPath id="board"><rect x="0" y="0" width="{}" height="{}" /></clipPath>\n"#,
         viewbox.x, viewbox.y,
     )?;
-    textures.write_defs(&mut out, scale)?;
+    textures.write_defs(&mut out, xform.scale)?;
     writeln!(&mut out, "</defs>")?;
 
     writeln!(&mut out, r#"<g clip-path="url(#board)">"#)?;
@@ -160,11 +169,11 @@ fn emit(
     for (terrain, poly) in lands
         .0
         .values()
-        .chain(std::iter::once(&(Terrain::Ocean, ocean(tilt))))
+        .chain(std::iter::once(&(Terrain::Ocean, ocean(xform))))
     {
         let fill = texture::fill(*terrain);
 
-        let path = poly_path(poly, scale, tilt)?;
+        let path = poly_path(poly, xform)?;
         writeln!(
             &mut out,
             r#"<path d="{path}" fill="{fill}" stroke="black" stroke-width="1" />"#
@@ -205,13 +214,12 @@ pub fn from_layout(
     algo: &PsiSvgAlgo,
     textures: &PsiSvgTextures<'_>,
 ) -> Result<String, PsiSvgError> {
-    let scale = PixelScale::new(scale);
-    let tilt = Tilt::new(theta);
+    let xform = PixelTransform::new(theta, scale);
     let poly_lands = match algo {
         PsiSvgAlgo::ForSegVor => for_seg_vor::for_seg_vor(layout)?,
         PsiSvgAlgo::ForceOnly(config) => force_only::force_only(layout, config)?,
     };
-    let svg = emit(poly_lands, scale, &tilt, textures)?;
+    let svg = emit(poly_lands, &xform, textures)?;
     Ok(svg)
 }
 
