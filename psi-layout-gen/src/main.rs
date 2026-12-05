@@ -33,10 +33,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
     let layout = LayoutGenerator::new(
         args.seed.unwrap_or_else(|| rand::rng().next_u64()),
-        LayoutGeneratorConfig {
+        &LayoutGeneratorConfig {
             balance: if args.unbalanced {
                 LayoutGeneratorBalance::Unbalanced(LayoutGeneratorUnbalancedWeights {
-                    coastal_count: vec![
+                    coastal_count: &[
                         WeightedOption {
                             value: 2,
                             weight: 1,
@@ -50,7 +50,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             weight: 3,
                         },
                     ],
-                    edge_land_count: vec![
+                    edge_land_count: &[
                         WeightedOption {
                             value: 2,
                             weight: 15,
@@ -64,7 +64,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             weight: 1,
                         },
                     ],
-                    land_count: vec![
+                    land_count: &[
                         WeightedOption {
                             value: 7,
                             weight: 5,
@@ -86,7 +86,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             weight: 5,
                         },
                     ],
-                    terrain: vec![
+                    terrain: &[
                         WeightedOption {
                             value: 'J',
                             weight: 1,
@@ -107,7 +107,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 })
             } else {
                 LayoutGeneratorBalance::Balanced(LayoutGeneratorBalancedWeights {
-                    envelope_count: vec![
+                    envelope_count: &[
                         WeightedOption {
                             value: 5,
                             weight: 1,
@@ -121,7 +121,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             weight: 1,
                         },
                     ],
-                    edge_clock3_count: vec![
+                    edge_clock3_count: &[
                         WeightedOption {
                             value: 2,
                             weight: 4,
@@ -135,7 +135,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             weight: 1,
                         },
                     ],
-                    edge_clock6_count: vec![
+                    edge_clock6_count: &[
                         WeightedOption {
                             value: 2,
                             weight: 5,

@@ -183,25 +183,25 @@ pub struct WeightedOption<T> {
     pub weight: u64,
 }
 
-pub struct LayoutGeneratorBalancedWeights {
-    pub envelope_count: Vec<WeightedOption<usize>>,
-    pub edge_clock3_count: Vec<WeightedOption<usize>>,
-    pub edge_clock6_count: Vec<WeightedOption<usize>>,
+pub struct LayoutGeneratorBalancedWeights<'a> {
+    pub envelope_count: &'a [WeightedOption<usize>],
+    pub edge_clock3_count: &'a [WeightedOption<usize>],
+    pub edge_clock6_count: &'a [WeightedOption<usize>],
 }
 
-pub struct LayoutGeneratorUnbalancedWeights {
-    pub coastal_count: Vec<WeightedOption<usize>>,
-    pub land_count: Vec<WeightedOption<usize>>,
-    pub edge_land_count: Vec<WeightedOption<usize>>,
-    pub terrain: Vec<WeightedOption<char>>,
+pub struct LayoutGeneratorUnbalancedWeights<'a> {
+    pub coastal_count: &'a [WeightedOption<usize>],
+    pub land_count: &'a [WeightedOption<usize>],
+    pub edge_land_count: &'a [WeightedOption<usize>],
+    pub terrain: &'a [WeightedOption<char>],
 }
 
-pub enum LayoutGeneratorBalance {
-    Balanced(LayoutGeneratorBalancedWeights),
-    Unbalanced(LayoutGeneratorUnbalancedWeights),
+pub enum LayoutGeneratorBalance<'a> {
+    Balanced(LayoutGeneratorBalancedWeights<'a>),
+    Unbalanced(LayoutGeneratorUnbalancedWeights<'a>),
 }
 
-impl LayoutGeneratorBalance {
+impl LayoutGeneratorBalance<'_> {
     fn weighted<T>(rng: &mut Rng, choices: &[WeightedOption<T>]) -> T
     where
         T: Clone + 'static,
@@ -212,30 +212,30 @@ impl LayoutGeneratorBalance {
     fn coastal_count(&self, rng: &mut Rng) -> usize {
         match self {
             Self::Balanced(_) => 3,
-            Self::Unbalanced(weights) => Self::weighted(rng, &weights.coastal_count),
+            Self::Unbalanced(weights) => Self::weighted(rng, weights.coastal_count),
         }
     }
 
     fn land_count(&self, rng: &mut Rng) -> usize {
         match self {
             Self::Balanced(_) => 8,
-            Self::Unbalanced(weights) => Self::weighted(rng, &weights.land_count),
+            Self::Unbalanced(weights) => Self::weighted(rng, weights.land_count),
         }
     }
 
     fn envelope_counts(&self, rng: &mut Rng) -> [usize; 3] {
         match self {
             Self::Balanced(weights) => {
-                let total = Self::weighted(rng, &weights.envelope_count);
-                let clock3 = Self::weighted(rng, &weights.edge_clock3_count);
-                let clock6 = Self::weighted(rng, &weights.edge_clock6_count);
+                let total = Self::weighted(rng, weights.envelope_count);
+                let clock3 = Self::weighted(rng, weights.edge_clock3_count);
+                let clock6 = Self::weighted(rng, weights.edge_clock6_count);
                 let clock9 = total + 2 - clock3 - clock6;
                 [clock3, clock6, clock9]
             }
             Self::Unbalanced(weights) => [
-                Self::weighted(rng, &weights.edge_land_count),
-                Self::weighted(rng, &weights.edge_land_count),
-                Self::weighted(rng, &weights.edge_land_count),
+                Self::weighted(rng, weights.edge_land_count),
+                Self::weighted(rng, weights.edge_land_count),
+                Self::weighted(rng, weights.edge_land_count),
             ],
         }
     }
@@ -247,7 +247,7 @@ impl LayoutGeneratorBalance {
                 vec!['M', 'M', 'J', 'J', 'S', 'S', 'W', 'W']
             }
             Self::Unbalanced(weights) => (0..count)
-                .map(|_| Self::weighted(rng, &weights.terrain))
+                .map(|_| Self::weighted(rng, weights.terrain))
                 .collect(),
         };
         terrains.shuffle(&mut rng.inner);
@@ -255,20 +255,20 @@ impl LayoutGeneratorBalance {
     }
 }
 
-pub struct LayoutGeneratorConfig {
-    pub balance: LayoutGeneratorBalance,
+pub struct LayoutGeneratorConfig<'a> {
+    pub balance: LayoutGeneratorBalance<'a>,
     pub dist_step: f64,
 }
 
-pub struct LayoutGenerator {
+pub struct LayoutGenerator<'a> {
     rng: Rng,
-    config: LayoutGeneratorConfig,
+    config: &'a LayoutGeneratorConfig<'a>,
     envelope: Vec<usize>,
     boundaries: [Vec<usize>; 3],
 }
 
-impl LayoutGenerator {
-    pub fn new(seed: u64, config: LayoutGeneratorConfig) -> Self {
+impl<'a> LayoutGenerator<'a> {
+    pub fn new(seed: u64, config: &'a LayoutGeneratorConfig<'a>) -> Self {
         Self {
             rng: Rng::new(seed),
             config,
