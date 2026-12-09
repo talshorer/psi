@@ -11,11 +11,10 @@ mod texture;
 mod units;
 
 use poly::{Poly, PolyBuilder};
+use units::{Pixel, Pure, UnitSquare};
 
 pub use texture::PsiSvgTextures;
 pub use units::UnitSquarePoint;
-
-use crate::units::{Pixel, Pure, UnitSquare};
 
 fn boundary_position(boundary: Boundary) -> Scale<f64, Pure, UnitSquare> {
     const _: () = assert!(Boundary::MIN == 1);
