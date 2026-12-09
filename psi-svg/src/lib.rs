@@ -118,17 +118,50 @@ impl Segment {
     }
 }
 
-fn poly_path(poly: &Poly, xform: &PixelTransform) -> Result<String, std::fmt::Error> {
-    let mut path = String::new();
-    for (i, segment) in poly.iter().enumerate() {
-        let directive = if i == 0 { 'M' } else { 'L' };
-        let Segment(v0, v1) = segment;
-        let Point2D { x: x0, y: y0, .. } = xform.transform_point(*v0);
-        let Point2D { x: x1, y: y1, .. } = xform.transform_point(*v1);
-        write!(&mut path, "{directive} {x0} {y0} {x1} {y1} ")?
+enum PathDirective {
+    Start(UnitSquarePoint),
+    Linear(UnitSquarePoint),
+    End,
+}
+
+struct PathWriter<'a, W> {
+    xform: &'a PixelTransform,
+    w: W,
+}
+
+impl<'a, W: Write> PathWriter<'a, W> {
+    const fn new(xform: &'a PixelTransform, w: W) -> Self {
+        Self { xform, w }
     }
-    write!(&mut path, "Z")?;
-    Ok(path)
+
+    fn point(&mut self, point: UnitSquarePoint) -> std::fmt::Result {
+        let point = self.xform.transform_point(point);
+        write!(self.w, " {} {}", point.x, point.y)
+    }
+
+    fn directive(&mut self, directive: PathDirective) -> std::fmt::Result {
+        match directive {
+            PathDirective::Start(p0) => {
+                write!(self.w, "M")?;
+                self.point(p0)?;
+            }
+            PathDirective::Linear(p1) => {
+                write!(self.w, " L")?;
+                self.point(p1)?;
+            }
+            PathDirective::End => write!(self.w, " Z")?,
+        }
+        Ok(())
+    }
+}
+
+fn poly_path(poly: &Poly) -> impl Iterator<Item = PathDirective> {
+    poly.iter()
+        .next()
+        .map(|segment| PathDirective::Start(segment.0))
+        .into_iter()
+        .chain(poly.iter().map(|segment| PathDirective::Linear(segment.1)))
+        .chain(std::iter::once(PathDirective::End))
 }
 
 pub struct PolyLands(pub BTreeMap<LandNum, (Terrain, Poly)>);
@@ -162,7 +195,11 @@ pub fn emit(
     for (terrain, poly) in lands.0.values() {
         let fill = texture::fill(*terrain);
 
-        let path = poly_path(poly, xform)?;
+        let mut path = String::new();
+        let mut writer = PathWriter::new(xform, &mut path);
+        for directive in poly_path(poly) {
+            writer.directive(directive)?;
+        }
         writeln!(
             out,
             r#"<path d="{path}" fill="{fill}" stroke="black" stroke-width="1" />"#
