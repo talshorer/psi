@@ -13,17 +13,15 @@ readme.workspace = true
 workspace = true
 
 [dependencies]
-base64.workspace = true
 boostvoronoi.workspace = true
 clap.workspace = true
-enum-map.workspace = true
 euclid.workspace = true
 force_graph.workspace = true
 json5.workspace = true
-png.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 
+psi-svg = { path = "../psi-svg" }
 psi-topology = { path = "../psi-topology" }
 
 [dev-dependencies]

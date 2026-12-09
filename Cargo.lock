@@ -1269,6 +1269,7 @@ dependencies = [
  "euclid",
  "json5",
  "psi-render",
+ "psi-svg",
  "psi-topology",
  "rand 0.10.4",
  "rand_chacha 0.10.0",
@@ -1278,20 +1279,29 @@ dependencies = [
 name = "psi-render"
 version = "0.1.0"
 dependencies = [
- "base64",
  "boostvoronoi",
  "clap",
- "enum-map",
  "euclid",
  "force_graph",
  "image",
  "json5",
- "png 0.17.16",
+ "psi-svg",
  "psi-topology",
  "rstest",
  "serde",
  "thiserror",
  "zip",
+]
+
+[[package]]
+name = "psi-svg"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "enum-map",
+ "euclid",
+ "png 0.17.16",
+ "psi-topology",
 ]
 
 [[package]]
@@ -1556,9 +1566,9 @@ dependencies = [
 
 [[package]]
 name = "rustc-hash"
-version = "2.1.3"
+version = "2.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
+checksum = "ca420ddf5554e546a707e0ecb8bd311d505ee00b40982a7064b8bdc48aa59336"
 
 [[package]]
 name = "rustc_version"

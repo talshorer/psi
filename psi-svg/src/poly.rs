@@ -1,13 +1,13 @@
 use crate::{Segment, UnitSquarePoint};
 
 #[derive(Default)]
-pub(crate) struct PolyBuilder {
+pub struct PolyBuilder {
     last: Option<UnitSquarePoint>,
     segments: Vec<Segment>,
 }
 
 impl PolyBuilder {
-    pub(crate) fn push(&mut self, point: UnitSquarePoint) {
+    pub fn push(&mut self, point: UnitSquarePoint) {
         if let Some(last) = &self.last {
             self.segments.push(Segment(*last, point));
         }
@@ -21,14 +21,14 @@ impl PolyBuilder {
             .map(|(last, first_seg)| Segment(*last, first_seg.0))
     }
 
-    pub(crate) fn poly(&mut self) -> Poly {
+    pub fn poly(&mut self) -> Poly {
         if let Some(seg) = self.completing_segment() {
             self.segments.push(seg);
         }
         Poly(std::mem::take(self).segments)
     }
 
-    pub(crate) fn has_crosses(&self) -> bool {
+    pub fn has_crosses(&self) -> bool {
         let completing_segment = self.completing_segment();
         self.segments
             .iter()
@@ -43,7 +43,7 @@ impl PolyBuilder {
     }
 }
 
-pub(crate) struct Poly(Vec<Segment>);
+pub struct Poly(Vec<Segment>);
 
 impl Poly {
     pub(crate) fn iter(&self) -> impl Iterator<Item = &Segment> {

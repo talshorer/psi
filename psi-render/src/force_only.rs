@@ -12,14 +12,13 @@
 use std::collections::{BTreeMap, HashMap};
 
 use euclid::{Angle, Length, Rotation2D, Scale, Vector2D};
-use psi_topology::layout::{Corner, Edge, LandNum, Layout, Terrain};
-
-use crate::{
+use psi_svg::{
     NormalizedVec2, PolyLands, UNIT_SQUARE_CORNERS, boundary_position,
     poly::{Poly, PolyBuilder},
     units::{UnitSquare, UnitSquarePoint},
     within_unit_square,
 };
+use psi_topology::layout::{Corner, Edge, LandNum, Layout, Terrain};
 
 use key::{BoundaryKey, VertexKey};
 

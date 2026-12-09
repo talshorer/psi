@@ -13,14 +13,13 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, hash_map::Entry};
 
 use euclid::{Point2D, Scale};
-use psi_topology::layout::{Boundary, Corner, Edge, LandNum, Layout, LayoutEdge, Terrain};
-
-use crate::{
+use psi_svg::{
     NormalizedVec2, PolyLands, Segment, UNIT_SQUARE_CORNERS, boundary_position,
     poly::{Poly, PolyBuilder},
     units::{UnitSquare, UnitSquarePoint},
     within_unit_square,
 };
+use psi_topology::layout::{Boundary, Corner, Edge, LandNum, Layout, LayoutEdge, Terrain};
 
 struct Voronoi;
 const VORONOI_RESOLUTION_RAW: i64 = 1000;

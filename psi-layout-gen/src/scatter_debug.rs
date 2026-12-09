@@ -1,4 +1,4 @@
-use psi_render::UnitSquarePoint;
+use psi_svg::units::UnitSquarePoint;
 
 use crate::Scatter;
 

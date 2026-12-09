@@ -20,4 +20,5 @@ rand_chacha.workspace = true
 rand.workspace = true
 
 psi-render = { path = "../psi-render" }
+psi-svg = { path = "../psi-svg" }
 psi-topology = { path = "../psi-topology" }
