@@ -1,13 +1,13 @@
-use crate::{Segment, UnitSquarePoint};
+use crate::{RawUnitSquarePoint, Segment};
 
 #[derive(Default)]
 pub struct PolyBuilder {
-    last: Option<UnitSquarePoint>,
+    last: Option<RawUnitSquarePoint>,
     segments: Vec<Segment>,
 }
 
 impl PolyBuilder {
-    pub fn push(&mut self, point: UnitSquarePoint) {
+    pub fn push(&mut self, point: RawUnitSquarePoint) {
         if let Some(last) = &self.last {
             self.segments.push(Segment(*last, point));
         }

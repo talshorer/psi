@@ -7,7 +7,7 @@ use psi_topology::layout::{Boundary, Corner, LandNum, Terrain};
 use crate::{
     poly::Poly,
     texture::LandTextureBlobs,
-    units::{Pixel, Pure, UnitSquare, UnitSquarePoint},
+    units::{Pixel, Pure, RawUnitSquarePoint, UnitSquare},
 };
 
 pub mod poly;
@@ -46,18 +46,19 @@ impl Deref for NormalizedVec2 {
     }
 }
 
-pub fn within_unit_square(point: UnitSquarePoint) -> bool {
+pub fn within_unit_square(point: RawUnitSquarePoint) -> bool {
     point.x >= 0.0 && point.x <= 1.0 && point.y >= 0.0 && point.y <= 1.0
 }
 
-pub static UNIT_SQUARE_CORNERS: LazyLock<EnumMap<Corner, UnitSquarePoint>> = LazyLock::new(|| {
-    enum_map! {
-        Corner::Clock1 => UnitSquarePoint::new(0.0, 1.0),
-        Corner::Clock5 => UnitSquarePoint::new(1.0, 1.0),
-        Corner::Clock7 => UnitSquarePoint::new(1.0, 0.0),
-        Corner::Clock11 => UnitSquarePoint::new(0.0, 0.0),
-    }
-});
+pub static UNIT_SQUARE_CORNERS: LazyLock<EnumMap<Corner, RawUnitSquarePoint>> =
+    LazyLock::new(|| {
+        enum_map! {
+            Corner::Clock1 => RawUnitSquarePoint::new(0.0, 1.0),
+            Corner::Clock5 => RawUnitSquarePoint::new(1.0, 1.0),
+            Corner::Clock7 => RawUnitSquarePoint::new(1.0, 0.0),
+            Corner::Clock11 => RawUnitSquarePoint::new(0.0, 0.0),
+        }
+    });
 
 type PixelScale = Scale<f64, UnitSquare, Pixel>;
 
@@ -87,7 +88,7 @@ impl PixelTransform {
         }
     }
 
-    fn transform_point(&self, point: UnitSquarePoint) -> Point2D<f64, Pixel> {
+    fn transform_point(&self, point: RawUnitSquarePoint) -> Point2D<f64, Pixel> {
         self.point_to_pixel.transform_point(point)
     }
 
@@ -97,10 +98,10 @@ impl PixelTransform {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Segment(pub UnitSquarePoint, pub UnitSquarePoint);
+pub struct Segment(pub RawUnitSquarePoint, pub RawUnitSquarePoint);
 
 impl Segment {
-    pub fn crosses(&self, other: &Self) -> Option<UnitSquarePoint> {
+    pub fn crosses(&self, other: &Self) -> Option<RawUnitSquarePoint> {
         // https://en.wikipedia.org/wiki/Line%E2%80%93line_intersection#Given_two_points_on_each_line_segment
         let (v1, v2) = (self.0, self.1);
         let (v3, v4) = (other.0, other.1);
@@ -119,8 +120,8 @@ impl Segment {
 }
 
 enum PathDirective {
-    Start(UnitSquarePoint),
-    Linear(UnitSquarePoint),
+    Start(RawUnitSquarePoint),
+    Linear(RawUnitSquarePoint),
     End,
 }
 
@@ -134,7 +135,7 @@ impl<'a, W: Write> PathWriter<'a, W> {
         Self { xform, w }
     }
 
-    fn point(&mut self, point: UnitSquarePoint) -> std::fmt::Result {
+    fn point(&mut self, point: RawUnitSquarePoint) -> std::fmt::Result {
         let point = self.xform.transform_point(point);
         write!(self.w, " {} {}", point.x, point.y)
     }
@@ -172,7 +173,10 @@ pub fn emit(
     xform: &PixelTransform,
     textures: &LandTextureBlobs<'_>,
 ) -> std::fmt::Result {
-    let viewbox = xform.tilt.transform_point(UnitSquarePoint::new(1.0, 1.0)) * xform.scale;
+    let viewbox = xform
+        .tilt
+        .transform_point(RawUnitSquarePoint::new(1.0, 1.0))
+        * xform.scale;
     writeln!(
         out,
         r#"<svg xmlns="http://www.w3.org/2000/svg"

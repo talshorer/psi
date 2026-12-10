@@ -1,7 +1,7 @@
 use psi_svg::{
     PixelTransform, UNIT_SQUARE_CORNERS,
     poly::{Poly, PolyBuilder},
-    units::UnitSquarePoint,
+    units::RawUnitSquarePoint,
 };
 use psi_topology::layout::{Corner, LandNum, Layout, Terrain};
 
@@ -15,7 +15,7 @@ fn ocean(xform: &PixelTransform) -> Poly {
     let mut poly = PolyBuilder::default();
     poly.push(UNIT_SQUARE_CORNERS[Corner::Clock1]);
     poly.push(UNIT_SQUARE_CORNERS[Corner::Clock11]);
-    poly.push(UnitSquarePoint::new(-xform.cos(), 0.5));
+    poly.push(RawUnitSquarePoint::new(-xform.cos(), 0.5));
     poly.poly()
 }
 

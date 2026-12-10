@@ -16,7 +16,7 @@ use euclid::{Point2D, Scale};
 use psi_svg::{
     NormalizedVec2, PolyLands, Segment, UNIT_SQUARE_CORNERS, boundary_position,
     poly::{Poly, PolyBuilder},
-    units::{UnitSquare, UnitSquarePoint},
+    units::{RawUnitSquarePoint, UnitSquare},
     within_unit_square,
 };
 use psi_topology::layout::{Boundary, Corner, Edge, LandNum, Layout, LayoutEdge, Terrain};
@@ -71,13 +71,13 @@ impl<'a> Graph<'a> {
                 UNIT_SQUARE_CORNERS[Corner::Clock7],
                 LEFT,
             )
-            .finalize(UnitSquarePoint::new(
+            .finalize(RawUnitSquarePoint::new(
                 -boundary_position(Boundary(1)).get(),
                 0.5,
             ))
     }
 
-    fn bvg_point(v: UnitSquarePoint) -> boostvoronoi::geometry::Point<i64> {
+    fn bvg_point(v: RawUnitSquarePoint) -> boostvoronoi::geometry::Point<i64> {
         let v = v * VORONOI_RESOLUTION;
         boostvoronoi::geometry::Point::new(v.x as i64, v.y as i64)
     }
@@ -93,7 +93,7 @@ impl<'a> Graph<'a> {
                     if matches!(node.data.user_data.terrain, Terrain::Ocean) {
                         return;
                     }
-                    let point = UnitSquarePoint::new(node.x().into(), node.y().into());
+                    let point = RawUnitSquarePoint::new(node.x().into(), node.y().into());
                     assert!(within_unit_square(point));
                     nodes.insert(node.data.user_data.land, (node.data.user_data, point));
                 });
@@ -188,7 +188,7 @@ impl<'a> GraphBuilder<'a> {
         }
     }
 
-    fn land(&mut self, land: LandNum, anchor: Option<(UnitSquarePoint, Segment)>) {
+    fn land(&mut self, land: LandNum, anchor: Option<(RawUnitSquarePoint, Segment)>) {
         assert!(self.open.remove(&land));
         let (point, anchor) = anchor.unzip();
         self.indices.insert(
@@ -242,7 +242,7 @@ impl<'a> GraphBuilder<'a> {
     fn edge(
         &mut self,
         ledge: &LayoutEdge,
-        offset: UnitSquarePoint,
+        offset: RawUnitSquarePoint,
         advance: NormalizedVec2,
     ) -> &mut Self {
         for (idx, land) in ledge.lands[1..ledge.lands.len() - 1]
@@ -260,7 +260,7 @@ impl<'a> GraphBuilder<'a> {
         self
     }
 
-    fn finalize(&mut self, ocean: UnitSquarePoint) -> Graph<'a> {
+    fn finalize(&mut self, ocean: RawUnitSquarePoint) -> Graph<'a> {
         self.land(LandNum(0), Some((ocean, Segment(ocean, ocean))));
 
         for land in self.open.clone() {

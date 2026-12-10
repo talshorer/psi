@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use psi_svg::{Segment, units::UnitSquarePoint};
+use psi_svg::{Segment, units::RawUnitSquarePoint};
 use psi_topology::layout::{Boundary, Layout, LayoutData, ValidatedLayoutData};
 use rand::{Rng as _, SeedableRng as _, seq::SliceRandom};
 use rand_chacha::ChaCha20Rng;
@@ -57,7 +57,7 @@ enum ScatterEdge {
 
 #[derive(Default)]
 struct Scatter {
-    lands: Vec<UnitSquarePoint>,
+    lands: Vec<RawUnitSquarePoint>,
     links: Vec<(usize, usize)>,
     legal_links: Vec<WeightedOption<(usize, usize)>>,
 }
@@ -69,7 +69,7 @@ impl Scatter {
         (Self::WEIGHT_RESOLUTION / (magnitude * magnitude)) as u64
     }
 
-    fn push(&mut self, land: UnitSquarePoint) -> usize {
+    fn push(&mut self, land: RawUnitSquarePoint) -> usize {
         let idx = self.lands.len();
         self.lands.push(land);
         for i in 0..idx {
@@ -91,7 +91,7 @@ impl Scatter {
         &mut self,
         edge: ScatterEdge,
         boundaries: &[usize],
-        pos: fn(f64) -> UnitSquarePoint,
+        pos: fn(f64) -> RawUnitSquarePoint,
     ) {
         let last = self.lands.len().checked_sub(1);
         let lands = matches!(edge, ScatterEdge::First)
@@ -133,7 +133,7 @@ impl Scatter {
     }
 
     fn push_random(&mut self, rng: &mut Rng) {
-        self.push(UnitSquarePoint::new(rng.next_f64(), rng.next_f64()));
+        self.push(RawUnitSquarePoint::new(rng.next_f64(), rng.next_f64()));
     }
 
     fn link_random(&mut self, rng: &mut Rng, max_dist: f64) -> bool {
@@ -288,7 +288,7 @@ impl<'a> LayoutGenerator<'a> {
         envelope_counts: &[usize],
         edge: usize,
         last: bool,
-        pos: fn(f64) -> UnitSquarePoint,
+        pos: fn(f64) -> RawUnitSquarePoint,
     ) {
         let count = envelope_counts[edge];
         self.boundaries[edge] = self.boundaries(count);
@@ -316,17 +316,17 @@ impl<'a> LayoutGenerator<'a> {
         let mut scatter = Scatter::default();
         let coastals = self.config.balance.coastal_count(&mut self.rng);
         scatter.push_edge(ScatterEdge::First, &self.boundaries(coastals), |v| {
-            UnitSquarePoint::new(0.0, v)
+            RawUnitSquarePoint::new(0.0, v)
         });
         let envelope_counts = self.config.balance.envelope_counts(&mut self.rng);
         self.push_edge(&mut scatter, &envelope_counts, 0, false, |v| {
-            UnitSquarePoint::new(v, 1.0)
+            RawUnitSquarePoint::new(v, 1.0)
         });
         self.push_edge(&mut scatter, &envelope_counts, 1, false, |v| {
-            UnitSquarePoint::new(1.0, 1.0 - v)
+            RawUnitSquarePoint::new(1.0, 1.0 - v)
         });
         self.push_edge(&mut scatter, &envelope_counts, 2, true, |v| {
-            UnitSquarePoint::new(1.0 - v, 0.0)
+            RawUnitSquarePoint::new(1.0 - v, 0.0)
         });
         self.envelope.push(1);
         let nr_lands = self

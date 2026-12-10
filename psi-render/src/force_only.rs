@@ -15,7 +15,7 @@ use euclid::{Angle, Length, Rotation2D, Scale, Vector2D};
 use psi_svg::{
     NormalizedVec2, PolyLands, UNIT_SQUARE_CORNERS, boundary_position,
     poly::{Poly, PolyBuilder},
-    units::{UnitSquare, UnitSquarePoint},
+    units::{RawUnitSquarePoint, UnitSquare},
     within_unit_square,
 };
 use psi_topology::layout::{Corner, Edge, LandNum, Layout, Terrain};
@@ -94,11 +94,11 @@ impl VertexDataBuilder {
         }
     }
 
-    const fn position(&self) -> UnitSquarePoint {
+    const fn position(&self) -> RawUnitSquarePoint {
         const MIDPOINT: f64 = 0.5;
         match self.anchor {
-            VertexAnchor::None => UnitSquarePoint::new(MIDPOINT, MIDPOINT),
-            VertexAnchor::Ocean => UnitSquarePoint::new(0.0, MIDPOINT),
+            VertexAnchor::None => RawUnitSquarePoint::new(MIDPOINT, MIDPOINT),
+            VertexAnchor::Ocean => RawUnitSquarePoint::new(0.0, MIDPOINT),
             VertexAnchor::Fixed(vec2) => vec2,
         }
     }
@@ -113,7 +113,7 @@ struct CellData {
 impl CellData {
     fn inverse_shoelace_area(
         &self,
-        position: &HashMap<VertexKey, UnitSquarePoint>,
+        position: &HashMap<VertexKey, RawUnitSquarePoint>,
     ) -> Length<f64, InverseUnitSquareArea> {
         let shoelace = self
             .poly_vertices
@@ -245,7 +245,7 @@ struct Graph<'a> {
     vertices: BTreeMap<VertexKey, VertexData>,
     cells: BTreeMap<LandNum, CellData>,
     config: &'a ForceOnlyConfig,
-    position: HashMap<VertexKey, UnitSquarePoint>,
+    position: HashMap<VertexKey, RawUnitSquarePoint>,
     force: HashMap<VertexKey, UnitSquareForce>,
 }
 
@@ -430,7 +430,7 @@ pub struct PhysicsSimulationBreakage;
 enum VertexAnchor {
     None,
     Ocean,
-    Fixed(UnitSquarePoint),
+    Fixed(RawUnitSquarePoint),
 }
 
 // TODO dedup as much as possible with `for_seg_vor`
@@ -504,7 +504,12 @@ impl<'a> GraphBuilder<'a> {
         self
     }
 
-    fn edge(&mut self, edge: Edge, offset: UnitSquarePoint, advance: NormalizedVec2) -> &mut Self {
+    fn edge(
+        &mut self,
+        edge: Edge,
+        offset: RawUnitSquarePoint,
+        advance: NormalizedVec2,
+    ) -> &mut Self {
         let ledge = &self.layout.edges[edge];
         let mut prev_key = VertexKey::new([
             CellKey::Land(ledge.lands[0]),
