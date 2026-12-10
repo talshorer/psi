@@ -15,8 +15,8 @@ pub mod texture;
 pub mod units;
 
 pub fn boundary_position(boundary: Boundary) -> Scale<f64, Pure, UnitSquare> {
-    const _: () = assert!(Boundary::MIN == 1);
-    Scale::new((boundary.0 as f64 - 0.2) / (Boundary::MAX + 1) as f64)
+    const _: () = assert!(Boundary::MIN.0 == 1);
+    Scale::new((boundary.0 as f64 - 0.2) / (Boundary::MAX.0 + 1) as f64)
 }
 
 #[derive(Debug, Clone, Copy)]

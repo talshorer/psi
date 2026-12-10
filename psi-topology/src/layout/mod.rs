@@ -60,7 +60,7 @@ impl<'a> ValidatedLayoutData<'a> {
             let len = boundaries.len();
             let mut i = 0;
             while i < len {
-                if boundaries[i] < Boundary::MIN || boundaries[i] > Boundary::MAX {
+                if boundaries[i] < Boundary::MIN.0 || boundaries[i] > Boundary::MAX.0 {
                     return false;
                 }
                 i += 1;
@@ -143,11 +143,11 @@ impl Terrain {
 pub struct Boundary(pub usize);
 
 impl Boundary {
-    pub const MIN: usize = 1;
-    pub const MAX: usize = 6;
+    pub const MIN: Self = Self(1);
+    pub const MAX: Self = Self(6);
 
     pub(crate) const fn add_would_overflow(&self, other: &Self) -> bool {
-        self.0 + other.0 > Self::MAX + 1
+        self.0 + other.0 > Self::MAX.0 + 1
     }
 }
 
@@ -276,17 +276,17 @@ impl LayoutEdge {
             (
                 Either::Left(lands.rev()),
                 Either::Left(boundaries.rev()),
-                Boundary::MIN - 1,
+                Boundary(Boundary::MIN.0 - 1),
             )
         } else {
             (
                 Either::Right(lands),
                 Either::Right(boundaries),
-                Boundary::MAX + 1,
+                Boundary(Boundary::MAX.0 + 1),
             )
         };
         boundaries
-            .chain(Some(Boundary(append)))
+            .chain(std::iter::once(append))
             .zip(lands)
             .map(|(boundary, land)| LayoutEdgeIterItem { boundary, land })
     }

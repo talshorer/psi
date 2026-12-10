@@ -102,7 +102,7 @@ impl Scatter {
                     .iter()
                     .take(boundaries.len() - 1)
                     .zip(boundaries.iter().cycle().skip(1))
-                    .map(|(b1, b2)| (*b1 + *b2) as f64 / 2.0 / (Boundary::MAX + 1) as f64),
+                    .map(|(b1, b2)| (*b1 + *b2) as f64 / 2.0 / (Boundary::MAX.0 + 1) as f64),
             )
             .chain((!matches!(edge, ScatterEdge::Last)).then_some(1.0))
             .map(pos)
