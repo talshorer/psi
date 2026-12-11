@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use psi_svg::{Segment, units::RawUnitSquarePoint};
+use psi_svg::{Segment, UnitSquarePoint, units::RawUnitSquarePoint};
 use psi_topology::layout::{Boundary, Layout, LayoutData, ValidatedLayoutData};
 use rand::{Rng as _, SeedableRng as _, seq::SliceRandom};
 use rand_chacha::ChaCha20Rng;
@@ -144,10 +144,16 @@ impl Scatter {
             return false;
         };
         self.remove_legal_link((idx1, idx2));
-        let seg1 = Segment(self.lands[idx1], self.lands[idx2]);
+        let seg1 = Segment(
+            UnitSquarePoint::Raw(self.lands[idx1]),
+            UnitSquarePoint::Raw(self.lands[idx2]),
+        );
         if !self.links.iter().cloned().any(|(idx3, idx4)| {
-            seg1.crosses(&Segment(self.lands[idx3], self.lands[idx4]))
-                .is_some()
+            seg1.crosses(&Segment(
+                UnitSquarePoint::Raw(self.lands[idx3]),
+                UnitSquarePoint::Raw(self.lands[idx4]),
+            ))
+            .is_some()
         }) {
             self.links.push((idx1, idx2));
         };

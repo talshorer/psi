@@ -13,10 +13,9 @@ use std::collections::{BTreeMap, HashMap};
 
 use euclid::{Angle, Length, Rotation2D, Scale, Vector2D};
 use psi_svg::{
-    NormalizedVec2, PolyLands, UNIT_SQUARE_CORNERS, boundary_position,
+    PolyLands, UnitSquarePoint,
     poly::{Poly, PolyBuilder},
     units::{RawUnitSquarePoint, UnitSquare},
-    within_unit_square,
 };
 use psi_topology::layout::{Corner, Edge, LandNum, Layout, Terrain};
 
@@ -94,12 +93,12 @@ impl VertexDataBuilder {
         }
     }
 
-    const fn position(&self) -> RawUnitSquarePoint {
+    const fn position(&self) -> UnitSquarePoint {
         const MIDPOINT: f64 = 0.5;
         match self.anchor {
-            VertexAnchor::None => RawUnitSquarePoint::new(MIDPOINT, MIDPOINT),
-            VertexAnchor::Ocean => RawUnitSquarePoint::new(0.0, MIDPOINT),
-            VertexAnchor::Fixed(vec2) => vec2,
+            VertexAnchor::None => UnitSquarePoint::Raw(RawUnitSquarePoint::new(MIDPOINT, MIDPOINT)),
+            VertexAnchor::Ocean => UnitSquarePoint::Raw(RawUnitSquarePoint::new(0.0, MIDPOINT)),
+            VertexAnchor::Fixed(point) => point,
         }
     }
 }
@@ -113,15 +112,15 @@ struct CellData {
 impl CellData {
     fn inverse_shoelace_area(
         &self,
-        position: &HashMap<VertexKey, RawUnitSquarePoint>,
+        position: &HashMap<VertexKey, UnitSquarePoint>,
     ) -> Length<f64, InverseUnitSquareArea> {
         let shoelace = self
             .poly_vertices
             .iter()
             .zip(self.poly_vertices.iter().cycle().skip(1))
             .map(|(v1, v2)| {
-                let p1 = position[v1];
-                let p2 = position[v2];
+                let p1 = position[v1].resolve();
+                let p2 = position[v2].resolve();
                 (p1.x * p2.y) - (p1.y * p2.x)
             })
             .sum::<f64>()
@@ -245,37 +244,34 @@ struct Graph<'a> {
     vertices: BTreeMap<VertexKey, VertexData>,
     cells: BTreeMap<LandNum, CellData>,
     config: &'a ForceOnlyConfig,
-    position: HashMap<VertexKey, RawUnitSquarePoint>,
+    position: HashMap<VertexKey, UnitSquarePoint>,
     force: HashMap<VertexKey, UnitSquareForce>,
 }
 
 impl<'a> Graph<'a> {
     fn build(layout: &'a Layout, config: &'a ForceOnlyConfig) -> Result<Self, EnclaveUnsupported> {
         // TODO dedup candidate with `for_seg_vor`
-        const RIGHT: NormalizedVec2 = NormalizedVec2::const_new(1.0, 0.0).unwrap();
-        const LEFT: NormalizedVec2 = NormalizedVec2::const_new(-1.0, 0.0).unwrap();
-        const UP: NormalizedVec2 = NormalizedVec2::const_new(0.0, 1.0).unwrap();
-        const DOWN: NormalizedVec2 = NormalizedVec2::const_new(0.0, -1.0).unwrap();
-
         GraphBuilder::new(layout, config)
-            .corner(Corner::Clock1, None, Some(RIGHT))
-            .corner(Corner::Clock5, Some(LEFT), Some(DOWN))
-            .corner(Corner::Clock7, Some(UP), Some(LEFT))
-            .corner(Corner::Clock11, Some(RIGHT), None)
-            .edge(Edge::Clock3, UNIT_SQUARE_CORNERS[Corner::Clock1], RIGHT)
-            .edge(Edge::Clock6, UNIT_SQUARE_CORNERS[Corner::Clock5], DOWN)
-            .edge(Edge::Clock9, UNIT_SQUARE_CORNERS[Corner::Clock7], LEFT)
+            .corner(Corner::Clock1)
+            .corner(Corner::Clock5)
+            .corner(Corner::Clock7)
+            .corner(Corner::Clock11)
+            .edge(Edge::Clock3)
+            .edge(Edge::Clock6)
+            .edge(Edge::Clock9)
             .finalize()
     }
 
     fn springs(&mut self) {
         for (k1, v1) in &self.vertices {
+            let p1 = self.position[k1].resolve();
             if matches!(v1.anchor, VertexAnchor::Fixed(_)) {
                 continue;
             }
             let mut force = UnitSquareForce::zero();
             for v2 in &v1.links {
-                let diff = self.position[k1] - self.position[v2];
+                let p2 = self.position[v2].resolve();
+                let diff = p1 - p2;
                 force += -diff * self.config.spring_force;
             }
             *self.force.get_mut(k1).unwrap() = force;
@@ -298,7 +294,7 @@ impl<'a> Graph<'a> {
                     .entry(c2)
                     .or_insert_with(|| d2.inverse_shoelace_area(&self.position));
                 // by `orient_cells`, we know `v1` -> `v2` goes counterclockwise.
-                let diff = self.position[v2] - self.position[v1];
+                let diff = self.position[v2].resolve() - self.position[v1].resolve();
                 // clock12 -> clock9 @@ (0,  1) -> (-1, 0)
                 // clock9  -> clock6 @@ (-1, 0) -> (0, -1)
                 let inwards = self.counterclockwise.transform_vector(diff);
@@ -315,14 +311,14 @@ impl<'a> Graph<'a> {
                 .iter()
                 .zip(d1.poly_vertices.iter().cycle().skip(1))
             {
-                let diff = self.position[v1] - self.position[v2];
+                let diff = self.position[v1].resolve() - self.position[v2].resolve();
                 let force = -diff * self.config.spring_force2;
                 *self.force.get_mut(v1).unwrap() += force;
                 *self.force.get_mut(v2).unwrap() -= force;
             }
         }
         for v in self.vertices.keys() {
-            let pos = self.position[v];
+            let pos = self.position[v].resolve();
             let mut force = UnitSquareForce::zero();
             if pos.x < 0.1 {
                 force +=
@@ -346,11 +342,13 @@ impl<'a> Graph<'a> {
         const FORCE_SCALE: Scale<f64, UnitSquarePerIter, UnitSquare> = Scale::new(1.0);
         for (key, force) in self.force.iter_mut() {
             let anchor = self.vertices[key].anchor;
-            *self.position.get_mut(key).unwrap() += match anchor {
-                VertexAnchor::None => *force,
-                VertexAnchor::Ocean => UnitSquareForce::new(0.0, force.y),
-                VertexAnchor::Fixed(_) => UnitSquareForce::zero(),
-            } * FORCE_SCALE;
+            if let UnitSquarePoint::Raw(raw) = self.position.get_mut(key).unwrap() {
+                *raw += match anchor {
+                    VertexAnchor::None => *force,
+                    VertexAnchor::Ocean => UnitSquareForce::new(0.0, force.y),
+                    VertexAnchor::Fixed(_) => UnitSquareForce::zero(),
+                } * FORCE_SCALE;
+            }
             *force = UnitSquareForce::zero();
         }
     }
@@ -393,7 +391,7 @@ impl<'a> Graph<'a> {
     fn polys(&self) -> Result<BTreeMap<LandNum, (Terrain, Poly)>, PhysicsSimulationBreakage> {
         let mut polys = BTreeMap::new();
         for (v, p) in &self.position {
-            assert!(within_unit_square(*p), "{v:?} {p:?}",)
+            assert!(p.within_unit_square(), "{v:?} {p:?}",)
         }
         for (land, data) in &self.cells {
             let terrain = self.layout.terrains[land];
@@ -430,7 +428,7 @@ pub struct PhysicsSimulationBreakage;
 enum VertexAnchor {
     None,
     Ocean,
-    Fixed(RawUnitSquarePoint),
+    Fixed(UnitSquarePoint),
 }
 
 // TODO dedup as much as possible with `for_seg_vor`
@@ -476,14 +474,9 @@ impl<'a> GraphBuilder<'a> {
         self.link_vertices_one_way(v2, v1);
     }
 
-    fn corner(
-        &mut self,
-        corner: Corner,
-        backwards: Option<NormalizedVec2>,
-        forwards: Option<NormalizedVec2>,
-    ) -> &mut Self {
+    fn corner(&mut self, corner: Corner) -> &mut Self {
         // TODO dedup candidate with `for_seg_vor`
-        let point = UNIT_SQUARE_CORNERS[corner];
+        let point = UnitSquarePoint::Corner(corner);
         let counter_clockwise = psi_topology::layout::COUNTER_CLOCKWISE.corner_to_edge(corner);
         let clockwise = psi_topology::layout::CLOCKWISE.corner_to_edge(corner);
         let land = self.layout.corner(corner);
@@ -492,9 +485,7 @@ impl<'a> GraphBuilder<'a> {
             counter_clockwise.into(),
             clockwise.into(),
         ]);
-        if (backwards.zip(forwards)).is_none() {
-            assert_eq!(backwards.is_none(), counter_clockwise.is_none());
-            assert_eq!(forwards.is_none(), clockwise.is_none());
+        if counter_clockwise.is_none() || clockwise.is_none() {
             self.boundaries
                 .entry(BoundaryKey::new([land, LandNum(0)]))
                 .or_default()
@@ -504,12 +495,7 @@ impl<'a> GraphBuilder<'a> {
         self
     }
 
-    fn edge(
-        &mut self,
-        edge: Edge,
-        offset: RawUnitSquarePoint,
-        advance: NormalizedVec2,
-    ) -> &mut Self {
+    fn edge(&mut self, edge: Edge) -> &mut Self {
         let ledge = &self.layout.edges[edge];
         let mut prev_key = VertexKey::new([
             CellKey::Land(ledge.lands[0]),
@@ -530,7 +516,7 @@ impl<'a> GraphBuilder<'a> {
                 .push(key);
             self.vertex(
                 key,
-                VertexAnchor::Fixed(offset + *advance * boundary_position(*boundary)),
+                VertexAnchor::Fixed(UnitSquarePoint::Edge(edge, *boundary)),
             );
             self.link(prev_key, key, CellKey::Edge(edge), CellKey::Land(land1));
             prev_key = key;

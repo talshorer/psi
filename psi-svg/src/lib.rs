@@ -1,64 +1,25 @@
-use std::{collections::BTreeMap, fmt::Write, ops::Deref, sync::LazyLock};
+use std::{collections::BTreeMap, fmt::Write, sync::LazyLock};
 
 use enum_map::{EnumMap, enum_map};
 use euclid::{Point2D, Scale, Transform2D, Vector2D};
-use psi_topology::layout::{Boundary, Corner, LandNum, Terrain};
+use psi_topology::layout::{
+    Boundary, CLOCKWISE, COUNTER_CLOCKWISE, Corner, Edge, LandNum, Terrain,
+};
 
 use crate::{
     poly::Poly,
     texture::LandTextureBlobs,
-    units::{Pixel, Pure, RawUnitSquarePoint, UnitSquare},
+    units::{Pixel, RawUnitSquarePoint, UnitSquare},
 };
 
 pub mod poly;
 pub mod texture;
 pub mod units;
 
-pub fn boundary_position(boundary: Boundary) -> Scale<f64, Pure, UnitSquare> {
+pub fn boundary_position(boundary: Boundary) -> f64 {
     const _: () = assert!(Boundary::MIN.0 == 1);
-    Scale::new((boundary.0 as f64 - 0.2) / (Boundary::MAX.0 + 1) as f64)
+    (boundary.0 as f64 - 0.2) / (Boundary::MAX.0 + 1) as f64
 }
-
-#[derive(Debug, Clone, Copy)]
-pub struct NormalizedVec2(Vector2D<f64, Pure>);
-
-impl NormalizedVec2 {
-    pub const fn const_new(x: f64, y: f64) -> Option<Self> {
-        if (x * x + y * y) == 1.0 {
-            Some(Self(Vector2D::new(x, y)))
-        } else {
-            None
-        }
-    }
-}
-
-impl<U> From<Vector2D<f64, U>> for NormalizedVec2 {
-    fn from(v: Vector2D<f64, U>) -> Self {
-        Self(v * Scale::new(1.0 / v.length()))
-    }
-}
-
-impl Deref for NormalizedVec2 {
-    type Target = Vector2D<f64, Pure>;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-
-pub fn within_unit_square(point: RawUnitSquarePoint) -> bool {
-    point.x >= 0.0 && point.x <= 1.0 && point.y >= 0.0 && point.y <= 1.0
-}
-
-pub static UNIT_SQUARE_CORNERS: LazyLock<EnumMap<Corner, RawUnitSquarePoint>> =
-    LazyLock::new(|| {
-        enum_map! {
-            Corner::Clock1 => RawUnitSquarePoint::new(0.0, 1.0),
-            Corner::Clock5 => RawUnitSquarePoint::new(1.0, 1.0),
-            Corner::Clock7 => RawUnitSquarePoint::new(1.0, 0.0),
-            Corner::Clock11 => RawUnitSquarePoint::new(0.0, 0.0),
-        }
-    });
 
 type PixelScale = Scale<f64, UnitSquare, Pixel>;
 
@@ -97,14 +58,59 @@ impl PixelTransform {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+pub enum UnitSquarePoint {
+    Raw(RawUnitSquarePoint),
+    Edge(Edge, Boundary),
+    Corner(Corner),
+}
+
+static UNIT_SQUARE_CORNERS: LazyLock<EnumMap<Corner, RawUnitSquarePoint>> = LazyLock::new(|| {
+    enum_map! {
+        Corner::Clock1 => RawUnitSquarePoint::new(0.0, 1.0),
+        Corner::Clock5 => RawUnitSquarePoint::new(1.0, 1.0),
+        Corner::Clock7 => RawUnitSquarePoint::new(1.0, 0.0),
+        Corner::Clock11 => RawUnitSquarePoint::new(0.0, 0.0),
+    }
+});
+
+impl UnitSquarePoint {
+    pub fn within_unit_square(self) -> bool {
+        match self {
+            Self::Raw(raw) => raw.x >= 0.0 && raw.x <= 1.0 && raw.y >= 0.0 && raw.y <= 1.0,
+            Self::Edge(_, _) | Self::Corner(_) => true,
+        }
+    }
+
+    pub fn resolve(self) -> RawUnitSquarePoint {
+        match self {
+            Self::Raw(raw) => raw,
+            Self::Edge(edge, boundary) => {
+                let low = UNIT_SQUARE_CORNERS[COUNTER_CLOCKWISE.edge_to_corner(edge)];
+                let high = UNIT_SQUARE_CORNERS[CLOCKWISE.edge_to_corner(edge)];
+                low + (high - low) * boundary_position(boundary)
+            }
+            Self::Corner(corner) => UNIT_SQUARE_CORNERS[corner],
+        }
+    }
+}
+
+impl PartialEq for UnitSquarePoint {
+    fn eq(&self, other: &Self) -> bool {
+        self.resolve() == other.resolve()
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Segment(pub RawUnitSquarePoint, pub RawUnitSquarePoint);
+pub struct Segment(pub UnitSquarePoint, pub UnitSquarePoint);
 
 impl Segment {
     pub fn crosses(&self, other: &Self) -> Option<RawUnitSquarePoint> {
         // https://en.wikipedia.org/wiki/Line%E2%80%93line_intersection#Given_two_points_on_each_line_segment
-        let (v1, v2) = (self.0, self.1);
-        let (v3, v4) = (other.0, other.1);
+        let v1 = self.0.resolve();
+        let v2 = self.1.resolve();
+        let v3 = other.0.resolve();
+        let v4 = other.1.resolve();
         let diff1 = v2 - v1;
         let diff2 = v4 - v3;
         let det = diff1.x * diff2.y - diff1.y * diff2.x;
@@ -159,9 +165,12 @@ impl<'a, W: Write> PathWriter<'a, W> {
 fn poly_path(poly: &Poly) -> impl Iterator<Item = PathDirective> {
     poly.iter()
         .next()
-        .map(|segment| PathDirective::Start(segment.0))
+        .map(|segment| PathDirective::Start(segment.0.resolve()))
         .into_iter()
-        .chain(poly.iter().map(|segment| PathDirective::Linear(segment.1)))
+        .chain(
+            poly.iter()
+                .map(|segment| PathDirective::Linear(segment.1.resolve())),
+        )
         .chain(std::iter::once(PathDirective::End))
 }
 

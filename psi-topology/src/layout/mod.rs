@@ -139,7 +139,7 @@ impl Terrain {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct Boundary(pub usize);
 
 impl Boundary {
@@ -159,7 +159,7 @@ pub enum Edge {
     Clock9,
 }
 
-#[derive(Enum, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Enum, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Corner {
     Clock1,
     Clock5,

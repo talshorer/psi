@@ -1,5 +1,5 @@
 use psi_svg::{
-    PixelTransform, UNIT_SQUARE_CORNERS,
+    PixelTransform, UnitSquarePoint,
     poly::{Poly, PolyBuilder},
     units::RawUnitSquarePoint,
 };
@@ -13,9 +13,12 @@ pub use texture::PsiRenderTextureConfig;
 
 fn ocean(xform: &PixelTransform) -> Poly {
     let mut poly = PolyBuilder::default();
-    poly.push(UNIT_SQUARE_CORNERS[Corner::Clock1]);
-    poly.push(UNIT_SQUARE_CORNERS[Corner::Clock11]);
-    poly.push(RawUnitSquarePoint::new(-xform.cos(), 0.5));
+    poly.push(UnitSquarePoint::Corner(Corner::Clock1));
+    poly.push(UnitSquarePoint::Corner(Corner::Clock11));
+    poly.push(UnitSquarePoint::Raw(RawUnitSquarePoint::new(
+        -xform.cos(),
+        0.5,
+    )));
     poly.poly()
 }
 

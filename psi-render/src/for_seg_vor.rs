@@ -14,12 +14,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, hash_map::Entry};
 
 use euclid::{Point2D, Scale};
 use psi_svg::{
-    NormalizedVec2, PolyLands, Segment, UNIT_SQUARE_CORNERS, boundary_position,
+    PolyLands, Segment, UnitSquarePoint, boundary_position,
     poly::{Poly, PolyBuilder},
     units::{RawUnitSquarePoint, UnitSquare},
-    within_unit_square,
 };
-use psi_topology::layout::{Boundary, Corner, Edge, LandNum, Layout, LayoutEdge, Terrain};
+use psi_topology::layout::{Boundary, Corner, Edge, LandNum, Layout, Terrain};
 
 struct Voronoi;
 const VORONOI_RESOLUTION_RAW: i64 = 1000;
@@ -27,10 +26,20 @@ const VORONOI_RESOLUTION: Scale<f64, UnitSquare, Voronoi> =
     Scale::new(VORONOI_RESOLUTION_RAW as f64);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+struct Anchor {
+    point: UnitSquarePoint,
+    segment: Segment,
+    bvg: (
+        boostvoronoi::geometry::Point<i64>,
+        boostvoronoi::geometry::Point<i64>,
+    ),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct LandData {
     land: LandNum,
     terrain: Terrain,
-    anchor: Option<Segment>,
+    anchor: Option<Anchor>,
 }
 
 struct Graph<'a> {
@@ -46,33 +55,16 @@ impl<'a> Graph<'a> {
     }
 
     fn build(layout: &'a Layout) -> Self {
-        const RIGHT: NormalizedVec2 = NormalizedVec2::const_new(1.0, 0.0).unwrap();
-        const LEFT: NormalizedVec2 = NormalizedVec2::const_new(-1.0, 0.0).unwrap();
-        const UP: NormalizedVec2 = NormalizedVec2::const_new(0.0, 1.0).unwrap();
-        const DOWN: NormalizedVec2 = NormalizedVec2::const_new(0.0, -1.0).unwrap();
-
         GraphBuilder::new(layout)
-            .corner(Corner::Clock1, None, Some(RIGHT))
-            .corner(Corner::Clock5, Some(LEFT), Some(DOWN))
-            .corner(Corner::Clock7, Some(UP), Some(LEFT))
-            .corner(Corner::Clock11, Some(RIGHT), None)
-            .edge(
-                &layout.edges[Edge::Clock3],
-                UNIT_SQUARE_CORNERS[Corner::Clock1],
-                RIGHT,
-            )
-            .edge(
-                &layout.edges[Edge::Clock6],
-                UNIT_SQUARE_CORNERS[Corner::Clock5],
-                DOWN,
-            )
-            .edge(
-                &layout.edges[Edge::Clock9],
-                UNIT_SQUARE_CORNERS[Corner::Clock7],
-                LEFT,
-            )
+            .corner(Corner::Clock1)
+            .corner(Corner::Clock5)
+            .corner(Corner::Clock7)
+            .corner(Corner::Clock11)
+            .edge(Edge::Clock3)
+            .edge(Edge::Clock6)
+            .edge(Edge::Clock9)
             .finalize(RawUnitSquarePoint::new(
-                -boundary_position(Boundary(1)).get(),
+                -boundary_position(Boundary(1)),
                 0.5,
             ))
     }
@@ -94,24 +86,21 @@ impl<'a> Graph<'a> {
                         return;
                     }
                     let point = RawUnitSquarePoint::new(node.x().into(), node.y().into());
-                    assert!(within_unit_square(point));
+                    assert!(UnitSquarePoint::Raw(point).within_unit_square());
                     nodes.insert(node.data.user_data.land, (node.data.user_data, point));
                 });
                 let mut lines = Vec::new();
                 for (data, point) in nodes.values() {
+                    let bvg_point = Self::bvg_point(*point);
                     if let Some(anchor) = data.anchor {
-                        if *point != anchor.0 {
-                            lines.push(boostvoronoi::geometry::Line::new(
-                                Self::bvg_point(*point),
-                                Self::bvg_point(anchor.0),
-                            ));
+                        let a0 = anchor.bvg.0;
+                        if bvg_point != a0 {
+                            lines.push(boostvoronoi::geometry::Line::new(bvg_point, a0));
                             lands.push(*data);
                         }
-                        if *point != anchor.1 {
-                            lines.push(boostvoronoi::geometry::Line::new(
-                                Self::bvg_point(*point),
-                                Self::bvg_point(anchor.1),
-                            ));
+                        let a1 = anchor.bvg.1;
+                        if bvg_point != a1 {
+                            lines.push(boostvoronoi::geometry::Line::new(bvg_point, a1));
                             lands.push(*data);
                         }
                     }
@@ -123,22 +112,23 @@ impl<'a> Graph<'a> {
                         .flat_map(|m| m.iter())
                         .flat_map(|adj| nodes.get(adj))
                     {
+                        // TODO can be more clever here with edge comparison, but need to account for corners and coastals
                         if let Some(anchor1) = data.anchor
                             && let Some(anchor2) = data2.anchor
-                            && (anchor1.0.x == anchor2.0.x
-                                || anchor1.0.x == anchor2.1.x
-                                || anchor1.1.x == anchor2.0.x
-                                || anchor1.1.x == anchor2.1.x
-                                || anchor1.0.y == anchor2.0.y
-                                || anchor1.0.y == anchor2.1.y
-                                || anchor1.1.y == anchor2.0.y
-                                || anchor1.1.y == anchor2.1.y)
+                            && (anchor1.bvg.0.x == anchor2.bvg.0.x
+                                || anchor1.bvg.0.x == anchor2.bvg.1.x
+                                || anchor1.bvg.1.x == anchor2.bvg.0.x
+                                || anchor1.bvg.1.x == anchor2.bvg.1.x
+                                || anchor1.bvg.0.y == anchor2.bvg.0.y
+                                || anchor1.bvg.0.y == anchor2.bvg.1.y
+                                || anchor1.bvg.1.y == anchor2.bvg.0.y
+                                || anchor1.bvg.1.y == anchor2.bvg.1.y)
                         {
                             continue;
                         }
                         let mid = *point + (*adj - *point) * 0.5;
                         lines.push(boostvoronoi::geometry::Line::new(
-                            Self::bvg_point(*point),
+                            bvg_point,
                             Self::bvg_point(mid),
                         ));
                         lands.push(*data);
@@ -188,80 +178,75 @@ impl<'a> GraphBuilder<'a> {
         }
     }
 
-    fn land(&mut self, land: LandNum, anchor: Option<(RawUnitSquarePoint, Segment)>) {
+    fn land(&mut self, land: LandNum, anchor: Option<(UnitSquarePoint, Segment)>) {
         assert!(self.open.remove(&land));
-        let (point, anchor) = anchor.unzip();
+        let (point, segment) = anchor.unzip();
+        let resolved = point.map(UnitSquarePoint::resolve);
         self.indices.insert(
             land,
             self.graph.add_node(force_graph::NodeData {
-                x: point.map(|p| p.x as f32).unwrap_or(0.0),
-                y: point.map(|p| p.y as f32).unwrap_or(0.0),
+                x: resolved.map(|p| p.x as f32).unwrap_or(0.0),
+                y: resolved.map(|p| p.y as f32).unwrap_or(0.0),
                 mass: 0.0,
-                is_anchor: point.is_some(),
+                is_anchor: resolved.is_some(),
                 user_data: LandData {
                     land,
                     terrain: self.layout.terrains[&land],
-                    anchor,
+                    anchor: segment.map(|segment| Anchor {
+                        point: point.expect("segment already verified to be Some"),
+                        segment,
+                        bvg: (
+                            Graph::bvg_point(segment.0.resolve()),
+                            Graph::bvg_point(segment.1.resolve()),
+                        ),
+                    }),
                 },
             }),
         );
     }
 
-    fn corner(
-        &mut self,
-        corner: Corner,
-        backwards: Option<NormalizedVec2>,
-        forwards: Option<NormalizedVec2>,
-    ) -> &mut Self {
-        let point = UNIT_SQUARE_CORNERS[corner];
-        let counter_clockwise = psi_topology::layout::COUNTER_CLOCKWISE.corner_to_edge(corner);
-        let clockwise = psi_topology::layout::CLOCKWISE.corner_to_edge(corner);
-        assert_eq!(backwards.is_none(), counter_clockwise.is_none());
-        assert_eq!(forwards.is_none(), clockwise.is_none());
+    fn corner(&mut self, corner: Corner) -> &mut Self {
+        let point = UnitSquarePoint::Corner(corner);
         let anchor = Segment(
-            point
-                + counter_clockwise
-                    .zip(backwards)
-                    .map_or_default(|(edge, advance)| {
-                        *advance
-                            * (Scale::new(1.0)
-                                - boundary_position(
-                                    *self.layout.edges[edge].boundaries.last().unwrap(),
-                                ))
-                    }),
-            point
-                + clockwise.zip(forwards).map_or_default(|(edge, advance)| {
-                    *advance
-                        * boundary_position(*self.layout.edges[edge].boundaries.first().unwrap())
+            psi_topology::layout::COUNTER_CLOCKWISE
+                .corner_to_edge(corner)
+                .map_or(point, |edge| {
+                    let boundary = self.layout.edges[edge].boundaries.last().copied().unwrap();
+                    UnitSquarePoint::Edge(edge, boundary)
+                }),
+            psi_topology::layout::CLOCKWISE
+                .corner_to_edge(corner)
+                .map_or(point, |edge| {
+                    let boundary = self.layout.edges[edge].boundaries.first().copied().unwrap();
+                    UnitSquarePoint::Edge(edge, boundary)
                 }),
         );
         self.land(self.layout.corner(corner), Some((point, anchor)));
         self
     }
 
-    fn edge(
-        &mut self,
-        ledge: &LayoutEdge,
-        offset: RawUnitSquarePoint,
-        advance: NormalizedVec2,
-    ) -> &mut Self {
+    fn edge(&mut self, edge: Edge) -> &mut Self {
+        let ledge = &self.layout.edges[edge];
         for (idx, land) in ledge.lands[1..ledge.lands.len() - 1]
             .iter()
             .copied()
             .enumerate()
         {
             let anchor = Segment(
-                offset + *advance * boundary_position(ledge.boundaries[idx]),
-                offset + *advance * boundary_position(ledge.boundaries[idx + 1]),
+                UnitSquarePoint::Edge(edge, ledge.boundaries[idx]),
+                UnitSquarePoint::Edge(edge, ledge.boundaries[idx + 1]),
             );
-            let point = anchor.0 + (anchor.1 - anchor.0) * 0.5;
-            self.land(land, Some((point, anchor)));
+            let a0 = anchor.0.resolve();
+            let a1 = anchor.1.resolve();
+            let point = a0 + (a1 - a0) * 0.5;
+            self.land(land, Some((UnitSquarePoint::Raw(point), anchor)));
         }
         self
     }
 
     fn finalize(&mut self, ocean: RawUnitSquarePoint) -> Graph<'a> {
-        self.land(LandNum(0), Some((ocean, Segment(ocean, ocean))));
+        let point = UnitSquarePoint::Raw(ocean);
+        self.land(LandNum(0), Some((point, Segment(point, point))));
 
         for land in self.open.clone() {
             self.land(land, None);
@@ -329,9 +314,37 @@ impl<'a> VoronoiPost<'a> {
         }
     }
 
+    fn unbvg_point(
+        v: &boostvoronoi::diagram::Vertex,
+        anchor: Option<&Anchor>,
+    ) -> Option<UnitSquarePoint> {
+        let raw = Point2D::new(v.x(), v.y()) / VORONOI_RESOLUTION;
+        match anchor {
+            Some(anchor) => {
+                let arr = [v.x(), v.y()];
+                <[_; _]>::from(anchor.bvg)
+                    .into_iter()
+                    .zip([anchor.segment.0, anchor.segment.1])
+                    .find_map(|(v, p)| (v.as_f64() == arr).then_some(p))
+                    .or_else(|| {
+                        let resolved = anchor.point.resolve();
+                        if matches!(anchor.point, UnitSquarePoint::Corner(_))
+                            && (resolved - raw).length() < VORONOI_RESOLUTION.inverse().get()
+                        {
+                            Some(anchor.point)
+                        } else {
+                            (raw != resolved).then_some(UnitSquarePoint::Raw(raw))
+                        }
+                    })
+            }
+            None => Some(UnitSquarePoint::Raw(raw)),
+        }
+    }
+
     fn edge_to_segment(
         diagram: &boostvoronoi::diagram::Diagram,
         edge_id: boostvoronoi::diagram::EdgeIndex,
+        anchor: Option<&Anchor>,
     ) -> Option<(SegmentKey, Segment)> {
         let v0 = diagram.edge_get_vertex0(edge_id).ok().flatten()?;
         let p0 = diagram.vertex(v0).ok()?;
@@ -341,8 +354,8 @@ impl<'a> VoronoiPost<'a> {
         Some((
             SegmentKey(v0.u32(), v1.u32()),
             Segment(
-                Point2D::new(p0.x(), p0.y()) / VORONOI_RESOLUTION,
-                Point2D::new(p1.x(), p1.y()) / VORONOI_RESOLUTION,
+                Self::unbvg_point(p0, anchor)?,
+                Self::unbvg_point(p1, anchor)?,
             ),
         ))
     }
@@ -359,7 +372,9 @@ impl<'a> VoronoiPost<'a> {
 
         let edges = self.cells.entry(land.land).or_default();
         for edge_id in self.diagram.cell_edge_iterator(cell.id()) {
-            let Some((key, segment)) = Self::edge_to_segment(self.diagram, edge_id) else {
+            let Some((key, segment)) =
+                Self::edge_to_segment(self.diagram, edge_id, land.anchor.as_ref())
+            else {
                 continue;
             };
             if edges.remove(&key.reverse()).is_none() {

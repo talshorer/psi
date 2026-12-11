@@ -1,6 +1,5 @@
 use euclid::Point2D;
 
-pub struct Pure;
 pub struct UnitSquare;
 pub(crate) struct Pixel;
 

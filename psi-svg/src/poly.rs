@@ -1,13 +1,19 @@
-use crate::{RawUnitSquarePoint, Segment};
+use crate::{Segment, UnitSquarePoint};
 
 #[derive(Default)]
 pub struct PolyBuilder {
-    last: Option<RawUnitSquarePoint>,
+    last: Option<UnitSquarePoint>,
     segments: Vec<Segment>,
 }
 
 impl PolyBuilder {
-    pub fn push(&mut self, point: RawUnitSquarePoint) {
+    pub fn push(&mut self, point: UnitSquarePoint) {
+        if let UnitSquarePoint::Raw(raw) = point {
+            // `raw.x == 0.0` is ocean/coastal
+            debug_assert_ne!(raw.x, 1.0, "{raw:?}");
+            debug_assert_ne!(raw.y, 0.0, "{raw:?}");
+            debug_assert_ne!(raw.y, 1.0, "{raw:?}");
+        }
         if let Some(last) = &self.last {
             self.segments.push(Segment(*last, point));
         }
