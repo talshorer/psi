@@ -13,7 +13,7 @@ struct TexturePixel;
 const TEXTURE_SCALE: Scale<f64, UnitSquare, TexturePixel> = Scale::new(700.0);
 
 #[derive(Default)]
-pub struct PsiSvgTextures<'a> {
+pub struct PsiSvgTextureConfig<'a> {
     pub jungle: Option<Cow<'a, [u8]>>,
     pub mountain: Option<Cow<'a, [u8]>>,
     pub sands: Option<Cow<'a, [u8]>>,
@@ -21,7 +21,7 @@ pub struct PsiSvgTextures<'a> {
     pub ocean: Option<Cow<'a, [u8]>>,
 }
 
-impl<'a> PsiSvgTextures<'a> {
+impl<'a> PsiSvgTextureConfig<'a> {
     pub(crate) fn write_defs(&self, out: &mut String, scale: PixelScale) -> std::fmt::Result {
         let scale = TEXTURE_SCALE.inverse() * scale;
         write_texture_pattern(

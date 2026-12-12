@@ -5,7 +5,7 @@ use std::{
 };
 
 use clap::{Parser, ValueEnum};
-use psi_svg::{PsiSvgAlgo, PsiSvgTextures};
+use psi_svg::{PsiSvgAlgo, PsiSvgTextureConfig};
 
 #[derive(Clone, ValueEnum)]
 #[value(rename_all = "UPPER")]
@@ -77,7 +77,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         700.0,
         f64::from(args.theta.unwrap_or(60)) * std::f64::consts::PI / 180.0,
         &args.algo.unwrap_or_default().algo(args.config.as_deref())?,
-        &PsiSvgTextures::default(),
+        &PsiSvgTextureConfig::default(),
     )?;
     print!("{}", svg);
     Ok(())

@@ -13,7 +13,7 @@ mod units;
 use poly::{Poly, PolyBuilder};
 use units::{Pixel, Pure, UnitSquare};
 
-pub use texture::PsiSvgTextures;
+pub use texture::PsiSvgTextureConfig;
 pub use units::UnitSquarePoint;
 
 fn boundary_position(boundary: Boundary) -> Scale<f64, Pure, UnitSquare> {
@@ -142,7 +142,7 @@ struct PolyLands(BTreeMap<LandNum, (Terrain, Poly)>);
 fn emit(
     lands: PolyLands,
     xform: &PixelTransform,
-    textures: &PsiSvgTextures<'_>,
+    textures: &PsiSvgTextureConfig<'_>,
 ) -> Result<String, std::fmt::Error> {
     let mut out = String::new();
     let viewbox = xform.tilt.transform_point(UnitSquarePoint::new(1.0, 1.0)) * xform.scale;
@@ -207,7 +207,7 @@ pub fn from_layout(
     scale: f64,
     theta: f64,
     algo: &PsiSvgAlgo,
-    textures: &PsiSvgTextures<'_>,
+    textures: &PsiSvgTextureConfig<'_>,
 ) -> Result<String, PsiSvgError> {
     let xform = PixelTransform::new(theta, scale);
     let mut poly_lands = match algo {
@@ -254,8 +254,16 @@ mod tests {
             psi_topology::layout::data::G.layout(),
             psi_topology::layout::data::H.layout(),
         ] {
-            let factory =
-                || from_layout(&layout, SCALE, THETA, &algo, &PsiSvgTextures::default()).unwrap();
+            let factory = || {
+                from_layout(
+                    &layout,
+                    SCALE,
+                    THETA,
+                    &algo,
+                    &PsiSvgTextureConfig::default(),
+                )
+                .unwrap()
+            };
             let svg = factory();
             assert!(outputs.insert(svg.clone()));
             for _ in 0..2 {

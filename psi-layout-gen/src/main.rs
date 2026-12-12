@@ -9,7 +9,7 @@ use psi_layout_gen::{
     LayoutGenerator, LayoutGeneratorBalance, LayoutGeneratorBalancedWeights, LayoutGeneratorConfig,
     LayoutGeneratorUnbalancedWeights, WeightedOption,
 };
-use psi_svg::PsiSvgTextures;
+use psi_svg::PsiSvgTextureConfig;
 use rand::Rng as _;
 
 #[derive(Parser)]
@@ -155,7 +155,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let textures = args
         .textures
         .as_ref()
-        .map(|path| PsiSvgTextures {
+        .map(|path| PsiSvgTextureConfig {
             jungle: texture(path, "jungle.png").map(Cow::Owned),
             mountain: texture(path, "mountain.png").map(Cow::Owned),
             sands: texture(path, "sands.png").map(Cow::Owned),
