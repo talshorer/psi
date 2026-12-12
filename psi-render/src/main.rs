@@ -5,7 +5,7 @@ use std::{
 };
 
 use clap::{Parser, ValueEnum};
-use psi_render::{PsiSvgAlgo, PsiSvgTextureConfig};
+use psi_render::{PsiRenderAlgo, PsiRenderTextureConfig};
 
 #[derive(Clone, ValueEnum)]
 #[value(rename_all = "UPPER")]
@@ -29,10 +29,10 @@ enum Algo {
 }
 
 impl Algo {
-    fn algo(self, config: Option<&Path>) -> Result<PsiSvgAlgo, Box<dyn Error>> {
+    fn algo(self, config: Option<&Path>) -> Result<PsiRenderAlgo, Box<dyn Error>> {
         Ok(match self {
-            Self::ForSegVor => PsiSvgAlgo::ForSegVor,
-            Self::ForceOnly => PsiSvgAlgo::ForceOnly(
+            Self::ForSegVor => PsiRenderAlgo::ForSegVor,
+            Self::ForceOnly => PsiRenderAlgo::ForceOnly(
                 config
                     .map(fs::read_to_string)
                     .transpose()?
@@ -77,7 +77,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         700.0,
         f64::from(args.theta.unwrap_or(60)) * std::f64::consts::PI / 180.0,
         &args.algo.unwrap_or_default().algo(args.config.as_deref())?,
-        PsiSvgTextureConfig::default(),
+        PsiRenderTextureConfig::default(),
     )?;
     print!("{}", svg);
     Ok(())

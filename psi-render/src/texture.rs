@@ -13,7 +13,7 @@ struct TexturePixel;
 const TEXTURE_SCALE: Scale<f64, UnitSquare, TexturePixel> = Scale::new(700.0);
 
 #[derive(Default)]
-pub struct PsiSvgTextureConfig<'a> {
+pub struct PsiRenderTextureConfig<'a> {
     pub jungle: Option<Cow<'a, [u8]>>,
     pub mountain: Option<Cow<'a, [u8]>>,
     pub sands: Option<Cow<'a, [u8]>>,
@@ -29,7 +29,7 @@ pub(crate) struct LandTextureBlobs<'a> {
     pub ocean: Cow<'a, [u8]>,
 }
 
-impl<'a> PsiSvgTextureConfig<'a> {
+impl<'a> PsiRenderTextureConfig<'a> {
     const DEFAULTS: LandTextureBlobs<'static> = LandTextureBlobs {
         jungle: Cow::Borrowed(include_bytes!(concat!(env!("OUT_DIR"), "/jungle.png"))),
         mountain: Cow::Borrowed(include_bytes!(concat!(env!("OUT_DIR"), "/mountain.png"))),

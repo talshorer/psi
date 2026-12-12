@@ -14,7 +14,7 @@ use poly::{Poly, PolyBuilder};
 use texture::LandTextureBlobs;
 use units::{Pixel, Pure, UnitSquare};
 
-pub use texture::PsiSvgTextureConfig;
+pub use texture::PsiRenderTextureConfig;
 pub use units::UnitSquarePoint;
 
 fn boundary_position(boundary: Boundary) -> Scale<f64, Pure, UnitSquare> {
@@ -183,7 +183,7 @@ fn emit(
 }
 
 #[derive(Debug, thiserror::Error)]
-pub enum PsiSvgError {
+pub enum PsiRenderError {
     #[error("ForSegVor({0})")]
     ForSegVor(#[from] for_seg_vor::ForSegVorError),
     #[error("ForceOnly({0})")]
@@ -192,12 +192,12 @@ pub enum PsiSvgError {
     Fmt(#[from] std::fmt::Error),
 }
 
-pub enum PsiSvgAlgo {
+pub enum PsiRenderAlgo {
     ForSegVor,
     ForceOnly(force_only::ForceOnlyConfig),
 }
 
-impl Default for PsiSvgAlgo {
+impl Default for PsiRenderAlgo {
     fn default() -> Self {
         Self::ForceOnly(Default::default())
     }
@@ -207,13 +207,13 @@ pub fn from_layout(
     layout: &Layout,
     scale: f64,
     theta: f64,
-    algo: &PsiSvgAlgo,
-    textures: PsiSvgTextureConfig<'_>,
-) -> Result<String, PsiSvgError> {
+    algo: &PsiRenderAlgo,
+    textures: PsiRenderTextureConfig<'_>,
+) -> Result<String, PsiRenderError> {
     let xform = PixelTransform::new(theta, scale);
     let mut poly_lands = match algo {
-        PsiSvgAlgo::ForSegVor => for_seg_vor::for_seg_vor(layout)?,
-        PsiSvgAlgo::ForceOnly(config) => force_only::force_only(layout, config)?,
+        PsiRenderAlgo::ForSegVor => for_seg_vor::for_seg_vor(layout)?,
+        PsiRenderAlgo::ForceOnly(config) => force_only::force_only(layout, config)?,
     };
     poly_lands
         .0
@@ -228,9 +228,9 @@ mod tests {
 
     use super::*;
 
-    fn force_only() -> PsiSvgAlgo {
+    fn force_only() -> PsiRenderAlgo {
         let default = force_only::ForceOnlyConfig::default();
-        PsiSvgAlgo::ForceOnly(force_only::ForceOnlyConfig {
+        PsiRenderAlgo::ForceOnly(force_only::ForceOnlyConfig {
             spring_force: default.spring_force * Scale::new(10.0),
             pressure: default.pressure * Scale::new(10.0),
             spring_force2: default.spring_force2 * Scale::new(10.0),
@@ -241,7 +241,7 @@ mod tests {
     }
 
     #[rstest::rstest]
-    fn consistent_output(#[values(PsiSvgAlgo::ForSegVor, force_only())] algo: PsiSvgAlgo) {
+    fn consistent_output(#[values(PsiRenderAlgo::ForSegVor, force_only())] algo: PsiRenderAlgo) {
         const SCALE: f64 = 1000.0;
         const THETA: f64 = std::f64::consts::FRAC_PI_2;
         let mut outputs = HashSet::new();
@@ -256,7 +256,14 @@ mod tests {
             psi_topology::layout::data::H.layout(),
         ] {
             let factory = || {
-                from_layout(&layout, SCALE, THETA, &algo, PsiSvgTextureConfig::default()).unwrap()
+                from_layout(
+                    &layout,
+                    SCALE,
+                    THETA,
+                    &algo,
+                    PsiRenderTextureConfig::default(),
+                )
+                .unwrap()
             };
             let svg = factory();
             assert!(outputs.insert(svg.clone()));
