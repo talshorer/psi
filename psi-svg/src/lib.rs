@@ -12,14 +12,10 @@ use crate::{
     units::{Pixel, RawUnitSquarePoint, UnitSquare},
 };
 
+pub mod edge;
 pub mod poly;
 pub mod texture;
 pub mod units;
-
-pub fn boundary_position(boundary: Boundary) -> f64 {
-    const _: () = assert!(Boundary::MIN.0 == 1);
-    (boundary.0 as f64 - 0.2) / (Boundary::MAX.0 + 1) as f64
-}
 
 type PixelScale = Scale<f64, UnitSquare, Pixel>;
 
@@ -88,7 +84,7 @@ impl UnitSquarePoint {
             Self::Edge(edge, boundary) => {
                 let low = UNIT_SQUARE_CORNERS[COUNTER_CLOCKWISE.edge_to_corner(edge)];
                 let high = UNIT_SQUARE_CORNERS[CLOCKWISE.edge_to_corner(edge)];
-                low + (high - low) * boundary_position(boundary)
+                low + (high - low) * edge::boundary_position(boundary)
             }
             Self::Corner(corner) => UNIT_SQUARE_CORNERS[corner],
         }

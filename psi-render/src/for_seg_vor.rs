@@ -14,7 +14,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, hash_map::Entry};
 
 use euclid::{Point2D, Scale};
 use psi_svg::{
-    PolyLands, Segment, UnitSquarePoint, boundary_position,
+    PolyLands, Segment, UnitSquarePoint,
+    edge::boundary_position,
     poly::{Poly, PolyBuilder},
     units::{RawUnitSquarePoint, UnitSquare},
 };
