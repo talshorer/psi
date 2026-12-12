@@ -165,11 +165,7 @@ fn emit(
 
     writeln!(&mut out, r#"<g clip-path="url(#board)">"#)?;
 
-    for (terrain, poly) in lands
-        .0
-        .values()
-        .chain(std::iter::once(&(Terrain::Ocean, ocean(xform))))
-    {
+    for (terrain, poly) in lands.0.values() {
         let fill = texture::fill(*terrain);
 
         let path = poly_path(poly, xform)?;
@@ -214,10 +210,13 @@ pub fn from_layout(
     textures: &PsiSvgTextures<'_>,
 ) -> Result<String, PsiSvgError> {
     let xform = PixelTransform::new(theta, scale);
-    let poly_lands = match algo {
+    let mut poly_lands = match algo {
         PsiSvgAlgo::ForSegVor => for_seg_vor::for_seg_vor(layout)?,
         PsiSvgAlgo::ForceOnly(config) => force_only::force_only(layout, config)?,
     };
+    poly_lands
+        .0
+        .insert(LandNum(0), (Terrain::Ocean, ocean(&xform)));
     let svg = emit(poly_lands, &xform, textures)?;
     Ok(svg)
 }
