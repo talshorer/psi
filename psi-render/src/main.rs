@@ -55,6 +55,9 @@ struct Args {
     /// Board tilt angle (degrees)
     #[arg(long, short)]
     theta: Option<u32>,
+    /// Use linear edges. Cubic edges are used when omitted.
+    #[arg(long, short)]
+    linear: bool,
     /// Board layout
     layout: Layout,
 }
@@ -78,6 +81,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         f64::from(args.theta.unwrap_or(60)) * std::f64::consts::PI / 180.0,
         &args.algo.unwrap_or_default().algo(args.config.as_deref())?,
         PsiRenderTextureConfig::default(),
+        args.linear,
     )?;
     print!("{}", svg);
     Ok(())

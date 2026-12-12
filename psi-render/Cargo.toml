@@ -29,5 +29,13 @@ psi-topology = { path = "../psi-topology" }
 rstest.workspace = true
 
 [build-dependencies]
+euclid.workspace = true
 image.workspace = true
+prettyplease = "0.3.0"
+proc-macro2.workspace = true
+quote.workspace = true
+syn = "3.0.10"
 zip.workspace = true
+
+psi-svg = { path = "../psi-svg" }
+psi-topology = { path = "../psi-topology" }

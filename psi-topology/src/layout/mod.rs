@@ -139,12 +139,16 @@ impl Terrain {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Boundary(pub usize);
 
 impl Boundary {
     pub const MIN: Self = Self(1);
     pub const MAX: Self = Self(6);
+
+    pub fn iter() -> impl DoubleEndedIterator<Item = Self> {
+        (Self::MIN.0..=Self::MAX.0).map(Self)
+    }
 
     pub(crate) const fn add_would_overflow(&self, other: &Self) -> bool {
         self.0 + other.0 > Self::MAX.0 + 1

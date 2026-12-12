@@ -30,3 +30,9 @@ pub(crate) const EDGE_CURVE_STRAIGHT: EdgeCurve = EdgeCurve::new([
     )))],
     &[PathDirective::Linear(point(1.0))],
 ]);
+
+mod generated {
+    include!(concat!(env!("OUT_DIR"), "/edge_curve.rs"));
+}
+
+pub(crate) use generated::EDGE_CURVE_CUBIC;

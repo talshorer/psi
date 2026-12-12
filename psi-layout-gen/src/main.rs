@@ -23,6 +23,9 @@ struct Args {
     #[arg(long, short)]
     /// Texture directory to use
     textures: Option<PathBuf>,
+    /// Use linear edges. Cubic edges are used when omitted.
+    #[arg(long, short)]
+    linear: bool,
 }
 
 fn texture(path: &Path, terrain: &str) -> Option<Vec<u8>> {
@@ -178,6 +181,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .unwrap_or_default(),
         ),
         textures,
+        args.linear,
     )?;
     print!("{}", svg);
     Ok(())

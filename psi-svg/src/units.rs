@@ -1,7 +1,8 @@
 use euclid::Point2D;
 
+#[derive(Clone)]
 pub struct UnitSquare;
-pub(crate) struct Pixel;
+pub struct Pixel;
 pub(crate) struct Directive;
 
 pub type RawUnitSquarePoint = Point2D<f64, UnitSquare>;

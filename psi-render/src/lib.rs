@@ -49,8 +49,13 @@ pub fn from_layout(
     theta: f64,
     algo: &PsiRenderAlgo,
     textures: PsiRenderTextureConfig<'_>,
+    linear: bool,
 ) -> Result<String, PsiRenderError> {
-    let edge_curve = &edge::EDGE_CURVE_STRAIGHT;
+    let edge_curve = if linear {
+        &edge::EDGE_CURVE_STRAIGHT
+    } else {
+        &edge::EDGE_CURVE_CUBIC
+    };
     let xform = PixelTransform::new(theta, scale, edge_curve);
     let mut poly_lands = match algo {
         PsiRenderAlgo::ForSegVor => for_seg_vor::for_seg_vor(layout)?,
@@ -106,6 +111,7 @@ mod tests {
                     THETA,
                     &algo,
                     PsiRenderTextureConfig::default(),
+                    true,
                 )
                 .unwrap()
             };

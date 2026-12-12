@@ -263,6 +263,7 @@ impl Segment {
     }
 }
 
+#[derive(Clone)]
 pub struct PathDirectiveCubic<U> {
     pub c0: Point2D<f64, U>,
     pub c1: Point2D<f64, U>,
