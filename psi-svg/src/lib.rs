@@ -11,6 +11,7 @@ mod texture;
 mod units;
 
 use poly::{Poly, PolyBuilder};
+use texture::LandTextureBlobs;
 use units::{Pixel, Pure, UnitSquare};
 
 pub use texture::PsiSvgTextureConfig;
@@ -142,7 +143,7 @@ struct PolyLands(BTreeMap<LandNum, (Terrain, Poly)>);
 fn emit(
     lands: PolyLands,
     xform: &PixelTransform,
-    textures: &PsiSvgTextureConfig<'_>,
+    textures: &LandTextureBlobs<'_>,
 ) -> Result<String, std::fmt::Error> {
     let mut out = String::new();
     let viewbox = xform.tilt.transform_point(UnitSquarePoint::new(1.0, 1.0)) * xform.scale;
@@ -207,7 +208,7 @@ pub fn from_layout(
     scale: f64,
     theta: f64,
     algo: &PsiSvgAlgo,
-    textures: &PsiSvgTextureConfig<'_>,
+    textures: PsiSvgTextureConfig<'_>,
 ) -> Result<String, PsiSvgError> {
     let xform = PixelTransform::new(theta, scale);
     let mut poly_lands = match algo {
@@ -217,7 +218,7 @@ pub fn from_layout(
     poly_lands
         .0
         .insert(LandNum(0), (Terrain::Ocean, ocean(&xform)));
-    let svg = emit(poly_lands, &xform, textures)?;
+    let svg = emit(poly_lands, &xform, &textures.blobs())?;
     Ok(svg)
 }
 
@@ -255,14 +256,7 @@ mod tests {
             psi_topology::layout::data::H.layout(),
         ] {
             let factory = || {
-                from_layout(
-                    &layout,
-                    SCALE,
-                    THETA,
-                    &algo,
-                    &PsiSvgTextureConfig::default(),
-                )
-                .unwrap()
+                from_layout(&layout, SCALE, THETA, &algo, PsiSvgTextureConfig::default()).unwrap()
             };
             let svg = factory();
             assert!(outputs.insert(svg.clone()));

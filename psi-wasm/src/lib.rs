@@ -48,7 +48,7 @@ pub fn layout_svg(value: JsValue) -> Result<String, JsError> {
         scale,
         std::f64::consts::FRAC_PI_3,
         &psi_svg::PsiSvgAlgo::ForceOnly(Default::default()),
-        &Default::default(),
+        Default::default(),
     )?;
     Ok(svg)
 }

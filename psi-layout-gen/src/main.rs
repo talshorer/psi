@@ -177,7 +177,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .transpose()?
                 .unwrap_or_default(),
         ),
-        &textures,
+        textures,
     )?;
     print!("{}", svg);
     Ok(())
