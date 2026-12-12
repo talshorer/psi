@@ -1298,6 +1298,7 @@ name = "psi-svg"
 version = "0.1.0"
 dependencies = [
  "base64",
+ "either",
  "enum-map",
  "euclid",
  "png 0.17.16",

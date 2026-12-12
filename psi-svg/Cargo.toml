@@ -11,6 +11,7 @@ readme.workspace = true
 
 [dependencies]
 base64.workspace = true
+either.workspace = true
 enum-map.workspace = true
 euclid.workspace = true
 png.workspace = true

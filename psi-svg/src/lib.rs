@@ -1,12 +1,14 @@
 use std::{collections::BTreeMap, fmt::Write, sync::LazyLock};
 
+use either::Either;
 use enum_map::{EnumMap, enum_map};
-use euclid::{Point2D, Scale, Transform2D, Vector2D};
+use euclid::{Angle, Point2D, Scale, Transform2D, Vector2D};
 use psi_topology::layout::{
     Boundary, CLOCKWISE, COUNTER_CLOCKWISE, Corner, Edge, LandNum, Terrain,
 };
 
 use crate::{
+    edge::{EdgeCurve, EdgeCurveResolveSegment},
     poly::Poly,
     texture::LandTextureBlobs,
     units::{Directive, DirectivePoint, Pixel, RawUnitSquarePoint, UnitSquare},
@@ -19,35 +21,154 @@ pub mod units;
 
 type PixelScale = Scale<f64, Directive, Pixel>;
 
-struct DirectiveTransform {
-    tilt: Transform2D<f64, UnitSquare, Directive>,
+#[derive(Debug)]
+struct EdgeBoundaryPoint {
+    edge: Edge,
+    boundary: usize, // not `Boundary`. Can be `< Boundary::MIN` or > `Boundary::MAX`.
 }
 
-impl DirectiveTransform {
-    fn new(theta: f64) -> Self {
+impl EdgeBoundaryPoint {
+    const fn from_edge_boundary(edge: Edge, boundary: Boundary) -> Self {
+        Self {
+            edge,
+            boundary: boundary.0,
+        }
+    }
+
+    const fn from_corner_counter_clockwise(edge: Edge) -> Self {
+        Self {
+            edge,
+            boundary: Boundary::MAX.0 + 1,
+        }
+    }
+
+    const fn from_corner_clockwise(edge: Edge) -> Self {
+        Self {
+            edge,
+            boundary: Boundary::MIN.0 - 1,
+        }
+    }
+
+    fn from_corner(corner: Corner, bias: Edge) -> Option<Self> {
+        if COUNTER_CLOCKWISE.corner_to_edge(corner) == Some(bias) {
+            Some(Self::from_corner_counter_clockwise(bias))
+        } else if CLOCKWISE.corner_to_edge(corner) == Some(bias) {
+            Some(Self::from_corner_clockwise(bias))
+        } else {
+            None
+        }
+    }
+}
+
+struct DirectiveTransform<'a> {
+    tilt: Transform2D<f64, UnitSquare, Directive>,
+    edge_curve: &'a EdgeCurve<'a>,
+    to_edge: EnumMap<Edge, Transform2D<f64, UnitSquare, Directive>>,
+}
+
+impl<'a> DirectiveTransform<'a> {
+    fn new(theta: f64, edge_curve: &'a EdgeCurve<'a>) -> Self {
         let (sin, cos) = theta.sin_cos();
         let tilt = Transform2D::new(1.0, 0.0, cos, sin, 0.0, 0.0);
-        Self { tilt }
+        let edge_transform = |edge, angle| {
+            Transform2D::rotation(angle).then_translate(
+                tilt.transform_point(UNIT_SQUARE_CORNERS[COUNTER_CLOCKWISE.edge_to_corner(edge)])
+                    .to_vector(),
+            )
+        };
+        Self {
+            tilt,
+            edge_curve,
+            to_edge: enum_map! {
+                Edge::Clock3 => edge_transform(Edge::Clock3, Angle::zero()),
+                Edge::Clock6 => edge_transform(Edge::Clock6, Angle::radians(theta - std::f64::consts::PI)),
+                Edge::Clock9 => edge_transform(Edge::Clock9, Angle::pi()),
+            },
+        }
     }
 
     fn resolve_point(&self, point: UnitSquarePoint) -> Point2D<f64, Directive> {
-        self.tilt.transform_point(point.resolve())
+        match point {
+            UnitSquarePoint::Raw(raw) => self.tilt.transform_point(raw),
+            UnitSquarePoint::Edge(edge, boundary) => {
+                self.to_edge[edge].transform_point(self.edge_curve.boundary(boundary))
+            }
+            UnitSquarePoint::Corner(corner) => {
+                self.tilt.transform_point(UNIT_SQUARE_CORNERS[corner])
+            }
+        }
+    }
+
+    fn resolve_segment(
+        &self,
+        Segment(p0, p1): Segment,
+    ) -> impl Iterator<Item = PathDirective<Directive>> {
+        let edge_points = match (p0, p1) {
+            (UnitSquarePoint::Raw(_), _) => None,
+            (_, UnitSquarePoint::Raw(_)) => None,
+            (UnitSquarePoint::Edge(e0, b0), UnitSquarePoint::Edge(e1, b1)) => Some((
+                EdgeBoundaryPoint::from_edge_boundary(e0, b0),
+                EdgeBoundaryPoint::from_edge_boundary(e1, b1),
+            )),
+            (UnitSquarePoint::Edge(e0, b0), UnitSquarePoint::Corner(c1)) => {
+                EdgeBoundaryPoint::from_corner(c1, e0)
+                    .map(|ebp1| (EdgeBoundaryPoint::from_edge_boundary(e0, b0), ebp1))
+            }
+            (UnitSquarePoint::Corner(c0), UnitSquarePoint::Edge(e1, b1)) => {
+                EdgeBoundaryPoint::from_corner(c0, e1)
+                    .map(|ebp0| (ebp0, EdgeBoundaryPoint::from_edge_boundary(e1, b1)))
+            }
+            (UnitSquarePoint::Corner(c0), UnitSquarePoint::Corner(c1)) => {
+                if let Some(edge) = COUNTER_CLOCKWISE.corner_to_edge(c0)
+                    && Some(edge) == CLOCKWISE.corner_to_edge(c1)
+                {
+                    Some((
+                        EdgeBoundaryPoint::from_corner_counter_clockwise(edge),
+                        EdgeBoundaryPoint::from_corner_clockwise(edge),
+                    ))
+                } else if let Some(edge) = CLOCKWISE.corner_to_edge(c0)
+                    && Some(edge) == COUNTER_CLOCKWISE.corner_to_edge(c1)
+                {
+                    Some((
+                        EdgeBoundaryPoint::from_corner_clockwise(edge),
+                        EdgeBoundaryPoint::from_corner_counter_clockwise(edge),
+                    ))
+                } else {
+                    None
+                }
+            }
+        };
+        match edge_points {
+            None => Either::Left(std::iter::once(PathDirective::Linear(
+                self.resolve_point(p1),
+            ))),
+            Some((ebw0, ebw1)) => Either::Right({
+                debug_assert_eq!(ebw0.edge, ebw1.edge);
+                self.edge_curve.resolve_segment(
+                    &self.to_edge[ebw0.edge],
+                    EdgeCurveResolveSegment {
+                        b0: ebw0.boundary,
+                        b1: ebw1.boundary,
+                    },
+                )
+            }),
+        }
     }
 }
 
-pub struct PixelTransform {
+pub struct PixelTransform<'a> {
     sin: f64,
     cos: f64,
     scale: PixelScale,
-    dxform: DirectiveTransform,
+    dxform: DirectiveTransform<'a>,
     directive_to_pixel: Transform2D<f64, Directive, Pixel>,
 }
 
-impl PixelTransform {
-    pub fn new(theta: f64, scale: f64) -> Self {
+impl<'a> PixelTransform<'a> {
+    pub fn new(theta: f64, scale: f64, edge_curve: &'a EdgeCurve<'a>) -> Self {
         let cos = f64::cos(theta);
         let sin = f64::sin(theta);
-        let dxform = DirectiveTransform::new(theta);
+        let dxform = DirectiveTransform::new(theta, edge_curve);
         let directive_to_pixel = Transform2D::identity()
             .then_scale(1.0, -1.0)
             .then_translate(Vector2D::new(0.0, sin))
@@ -142,14 +263,24 @@ impl Segment {
     }
 }
 
-enum PathDirective<U> {
+pub enum PathDirective<U> {
     Start(Point2D<f64, U>),
     Linear(Point2D<f64, U>),
     End,
 }
 
+impl<U> PathDirective<U> {
+    fn transform<D>(&self, xform: &Transform2D<f64, U, D>) -> PathDirective<D> {
+        match self {
+            Self::Start(p0) => PathDirective::Start(xform.transform_point(*p0)),
+            Self::Linear(p1) => PathDirective::Linear(xform.transform_point(*p1)),
+            Self::End => PathDirective::End,
+        }
+    }
+}
+
 struct PathWriter<'a, W> {
-    xform: &'a PixelTransform,
+    xform: &'a PixelTransform<'a>,
     w: W,
 }
 
@@ -189,7 +320,7 @@ fn poly_path(
         .into_iter()
         .chain(
             poly.iter()
-                .map(|segment| PathDirective::Linear(xform.resolve_point(segment.1))),
+                .flat_map(|segment| xform.resolve_segment(*segment)),
         )
         .chain(std::iter::once(PathDirective::End))
 }
@@ -202,28 +333,40 @@ pub fn emit(
     xform: &PixelTransform,
     textures: &LandTextureBlobs<'_>,
 ) -> std::fmt::Result {
-    let viewbox = xform
+    // TODO dig deeper to why `.highest()` cuts it a bit short.
+    //      ideally `.highest()` would be fixed and `* 1.1` would not be needed here.
+    let high = xform.dxform.edge_curve.highest() * 1.1;
+    let viewbox0 = xform
         .dxform
-        .resolve_point(UnitSquarePoint::Raw(RawUnitSquarePoint::new(1.0, 1.0)))
+        .resolve_point(UnitSquarePoint::Raw(RawUnitSquarePoint::new(-high, -high)))
+        * xform.scale;
+    let viewbox1 = xform
+        .dxform
+        .resolve_point(UnitSquarePoint::Raw(RawUnitSquarePoint::new(
+            1.0 + 2.0 * high,
+            1.0 + 2.0 * high,
+        )))
         * xform.scale;
     writeln!(
         out,
         r#"<svg xmlns="http://www.w3.org/2000/svg"
-         viewBox="0 0 {0} {1}"
-         width="{0}"
-         height="{1}">"#,
-        viewbox.x, viewbox.y,
+         viewBox="{} {} {} {}"
+         width="{}"
+         height="{}"
+         overflow="visible">"#,
+        viewbox0.x,
+        viewbox0.y,
+        viewbox1.x,
+        viewbox1.y,
+        viewbox1.x - viewbox0.x,
+        viewbox1.y - viewbox0.y,
     )?;
 
-    writeln!(
-        out,
-        r#"<defs>\n  <clipPath id="board"><rect x="0" y="0" width="{}" height="{}" /></clipPath>\n"#,
-        viewbox.x, viewbox.y,
-    )?;
+    writeln!(out, r"<defs>")?;
     textures.write_defs(out, xform.scale)?;
     writeln!(out, "</defs>")?;
 
-    writeln!(out, r#"<g clip-path="url(#board)">"#)?;
+    writeln!(out, r#"<g clip-path="url(#board)"/><g>"#)?;
 
     for (terrain, poly) in lands.0.values() {
         let fill = texture::fill(*terrain);

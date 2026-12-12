@@ -5,6 +5,7 @@ use psi_svg::{
 };
 use psi_topology::layout::{Corner, LandNum, Layout, Terrain};
 
+mod edge;
 mod for_seg_vor;
 mod force_only;
 mod texture;
@@ -49,7 +50,8 @@ pub fn from_layout(
     algo: &PsiRenderAlgo,
     textures: PsiRenderTextureConfig<'_>,
 ) -> Result<String, PsiRenderError> {
-    let xform = PixelTransform::new(theta, scale);
+    let edge_curve = &edge::EDGE_CURVE_STRAIGHT;
+    let xform = PixelTransform::new(theta, scale, edge_curve);
     let mut poly_lands = match algo {
         PsiRenderAlgo::ForSegVor => for_seg_vor::for_seg_vor(layout)?,
         PsiRenderAlgo::ForceOnly(config) => force_only::force_only(layout, config)?,
