@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use psi_svg::{Segment, UnitSquarePoint};
+use psi_render::{Segment, UnitSquarePoint};
 use psi_topology::layout::{Boundary, Layout, LayoutData, ValidatedLayoutData};
 use rand::{Rng as _, SeedableRng as _, seq::SliceRandom};
 use rand_chacha::ChaCha20Rng;

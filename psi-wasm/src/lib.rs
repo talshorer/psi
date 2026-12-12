@@ -43,11 +43,11 @@ pub fn layout_svg(value: JsValue) -> Result<String, JsError> {
         LayoutId::H => &psi_topology::layout::data::H,
     }
     .layout();
-    let svg = psi_svg::from_layout(
+    let svg = psi_render::from_layout(
         &layout,
         scale,
         std::f64::consts::FRAC_PI_3,
-        &psi_svg::PsiSvgAlgo::ForceOnly(Default::default()),
+        &psi_render::PsiSvgAlgo::ForceOnly(Default::default()),
         Default::default(),
     )?;
     Ok(svg)

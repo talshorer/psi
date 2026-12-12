@@ -5,7 +5,7 @@ use std::{
 };
 
 use clap::{Parser, ValueEnum};
-use psi_svg::{PsiSvgAlgo, PsiSvgTextureConfig};
+use psi_render::{PsiSvgAlgo, PsiSvgTextureConfig};
 
 #[derive(Clone, ValueEnum)]
 #[value(rename_all = "UPPER")]
@@ -72,7 +72,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Layout::H => &psi_topology::layout::data::H,
     }
     .layout();
-    let svg = psi_svg::from_layout(
+    let svg = psi_render::from_layout(
         &layout,
         700.0,
         f64::from(args.theta.unwrap_or(60)) * std::f64::consts::PI / 180.0,

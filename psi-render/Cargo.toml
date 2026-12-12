@@ -1,5 +1,5 @@
 [package]
-name = "psi-svg"
+name = "psi-render"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true

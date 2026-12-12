@@ -9,7 +9,7 @@ use psi_layout_gen::{
     LayoutGenerator, LayoutGeneratorBalance, LayoutGeneratorBalancedWeights, LayoutGeneratorConfig,
     LayoutGeneratorUnbalancedWeights, WeightedOption,
 };
-use psi_svg::PsiSvgTextureConfig;
+use psi_render::PsiSvgTextureConfig;
 use rand::Rng as _;
 
 #[derive(Parser)]
@@ -164,11 +164,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })
         .unwrap_or_default();
 
-    let svg = psi_svg::from_layout(
+    let svg = psi_render::from_layout(
         &layout,
         700.0,
         std::f64::consts::FRAC_PI_3,
-        &psi_svg::PsiSvgAlgo::ForceOnly(
+        &psi_render::PsiSvgAlgo::ForceOnly(
             std::env::var("PLG_CONFIG")
                 .ok()
                 .map(fs::read_to_string)

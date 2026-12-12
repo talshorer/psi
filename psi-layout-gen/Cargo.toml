@@ -19,5 +19,5 @@ json5.workspace = true
 rand_chacha.workspace = true
 rand.workspace = true
 
-psi-svg = { path = "../psi-svg" }
+psi-render = { path = "../psi-render" }
 psi-topology = { path = "../psi-topology" }

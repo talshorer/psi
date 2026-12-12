@@ -2,7 +2,7 @@
 resolver = "3"
 members = [
     "psi-layout-gen",
-    "psi-svg",
+    "psi-render",
     "psi-topology",
     "psi-wasm",
     "psi",
