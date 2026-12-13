@@ -3,7 +3,7 @@ use euclid::Transform2D;
 use psi_topology::layout::Boundary;
 
 use crate::{
-    PathDirective,
+    PathDirective, PathDirectiveCubic,
     units::{Directive, RawUnitSquarePoint, UnitSquare},
 };
 
@@ -31,7 +31,8 @@ impl<'a> EdgeCurve<'a> {
                 PathDirective::Start(_) | PathDirective::End => {
                     panic!("Expected only midpoints in edge curve")
                 }
-                PathDirective::Linear(p1) => *p1,
+                PathDirective::Linear(p1)
+                | PathDirective::Cubic(PathDirectiveCubic { c0: _, c1: _, p1 }) => *p1,
             }
         }
 
@@ -63,6 +64,11 @@ impl<'a> EdgeCurve<'a> {
                         panic!("Expected only midpoints in edge curve")
                     }
                     PathDirective::Linear(p1) => {
+                        highest = max(highest, p1.y);
+                    }
+                    PathDirective::Cubic(PathDirectiveCubic { c0, c1, p1 }) => {
+                        highest = max(highest, c0.y);
+                        highest = max(highest, c1.y);
                         highest = max(highest, p1.y);
                     }
                 };
@@ -109,6 +115,15 @@ impl<'a> EdgeCurve<'a> {
                                 let p0 = endpoint;
                                 endpoint = *p1;
                                 PathDirective::Linear(p0)
+                            }
+                            PathDirective::Cubic(PathDirectiveCubic { c0, c1, p1 }) => {
+                                let p0 = endpoint;
+                                endpoint = *p1;
+                                PathDirective::Cubic(PathDirectiveCubic {
+                                    c0: *c1,
+                                    c1: *c0,
+                                    p1: p0,
+                                })
                             }
                         }
                         .transform(xform)

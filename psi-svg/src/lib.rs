@@ -263,9 +263,16 @@ impl Segment {
     }
 }
 
+pub struct PathDirectiveCubic<U> {
+    pub c0: Point2D<f64, U>,
+    pub c1: Point2D<f64, U>,
+    pub p1: Point2D<f64, U>,
+}
+
 pub enum PathDirective<U> {
     Start(Point2D<f64, U>),
     Linear(Point2D<f64, U>),
+    Cubic(PathDirectiveCubic<U>),
     End,
 }
 
@@ -274,6 +281,13 @@ impl<U> PathDirective<U> {
         match self {
             Self::Start(p0) => PathDirective::Start(xform.transform_point(*p0)),
             Self::Linear(p1) => PathDirective::Linear(xform.transform_point(*p1)),
+            Self::Cubic(PathDirectiveCubic { c0, c1, p1 }) => {
+                PathDirective::Cubic(PathDirectiveCubic {
+                    c0: xform.transform_point(*c0),
+                    c1: xform.transform_point(*c1),
+                    p1: xform.transform_point(*p1),
+                })
+            }
             Self::End => PathDirective::End,
         }
     }
@@ -302,6 +316,12 @@ impl<'a, W: Write> PathWriter<'a, W> {
             }
             PathDirective::Linear(p1) => {
                 write!(self.w, " L")?;
+                self.point(p1)?;
+            }
+            PathDirective::Cubic(PathDirectiveCubic { c0, c1, p1 }) => {
+                write!(self.w, " C")?;
+                self.point(c0)?;
+                self.point(c1)?;
                 self.point(p1)?;
             }
             PathDirective::End => write!(self.w, " Z")?,
