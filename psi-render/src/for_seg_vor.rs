@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, hash_map::Entry};
 use euclid::{Point2D, Scale};
 use psi_svg::{
     PolyLands, Segment, UnitSquarePoint,
-    edge::boundary_position,
+    edge::linear_boundary_position,
     poly::{Poly, PolyBuilder},
     units::{RawUnitSquarePoint, UnitSquare},
 };
@@ -65,7 +65,7 @@ impl<'a> Graph<'a> {
             .edge(Edge::Clock6)
             .edge(Edge::Clock9)
             .finalize(RawUnitSquarePoint::new(
-                -boundary_position(Boundary(1)),
+                -linear_boundary_position(Boundary(1)),
                 0.5,
             ))
     }

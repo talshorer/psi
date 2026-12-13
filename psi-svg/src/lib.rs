@@ -84,7 +84,7 @@ impl UnitSquarePoint {
             Self::Edge(edge, boundary) => {
                 let low = UNIT_SQUARE_CORNERS[COUNTER_CLOCKWISE.edge_to_corner(edge)];
                 let high = UNIT_SQUARE_CORNERS[CLOCKWISE.edge_to_corner(edge)];
-                low + (high - low) * edge::boundary_position(boundary)
+                low + (high - low) * edge::linear_boundary_position(boundary)
             }
             Self::Corner(corner) => UNIT_SQUARE_CORNERS[corner],
         }
