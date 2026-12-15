@@ -6,12 +6,12 @@ use psi_topology::layout::Terrain;
 
 use crate::{
     PixelScale,
-    units::{Pixel, UnitSquare},
+    units::{Directive, Pixel},
 };
 
 struct TexturePixel;
 
-const TEXTURE_SCALE: Scale<f64, UnitSquare, TexturePixel> = Scale::new(700.0);
+const TEXTURE_SCALE: Scale<f64, Directive, TexturePixel> = Scale::new(700.0);
 
 pub struct LandTextureBlobs<'a> {
     pub jungle: Cow<'a, [u8]>,

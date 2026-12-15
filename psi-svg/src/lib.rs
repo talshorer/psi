@@ -9,7 +9,7 @@ use psi_topology::layout::{
 use crate::{
     poly::Poly,
     texture::LandTextureBlobs,
-    units::{Pixel, RawUnitSquarePoint, UnitSquare},
+    units::{Directive, DirectivePoint, Pixel, RawUnitSquarePoint, UnitSquare},
 };
 
 pub mod edge;
@@ -17,36 +17,51 @@ pub mod poly;
 pub mod texture;
 pub mod units;
 
-type PixelScale = Scale<f64, UnitSquare, Pixel>;
+type PixelScale = Scale<f64, Directive, Pixel>;
+
+struct DirectiveTransform {
+    tilt: Transform2D<f64, UnitSquare, Directive>,
+}
+
+impl DirectiveTransform {
+    fn new(theta: f64) -> Self {
+        let (sin, cos) = theta.sin_cos();
+        let tilt = Transform2D::new(1.0, 0.0, cos, sin, 0.0, 0.0);
+        Self { tilt }
+    }
+
+    fn resolve_point(&self, point: UnitSquarePoint) -> Point2D<f64, Directive> {
+        self.tilt.transform_point(point.resolve())
+    }
+}
 
 pub struct PixelTransform {
     cos: f64,
     scale: PixelScale,
-    tilt: Transform2D<f64, UnitSquare, UnitSquare>,
-    point_to_pixel: Transform2D<f64, UnitSquare, Pixel>,
+    dxform: DirectiveTransform,
+    directive_to_pixel: Transform2D<f64, Directive, Pixel>,
 }
 
 impl PixelTransform {
     pub fn new(theta: f64, scale: f64) -> Self {
         let cos = f64::cos(theta);
         let sin = f64::sin(theta);
-        let tilt = Transform2D::new(1.0, 0.0, cos, sin, 0.0, 0.0);
-        let point_to_pixel = tilt
+        let dxform = DirectiveTransform::new(theta);
+        let directive_to_pixel = Transform2D::identity()
             .then_scale(1.0, -1.0)
             .then_translate(Vector2D::new(0.0, sin))
-            .then_scale(scale, scale)
-            .with_destination::<Pixel>();
+            .then_scale(scale, scale);
         let scale = Scale::new(scale);
         Self {
             cos,
             scale,
-            tilt,
-            point_to_pixel,
+            dxform,
+            directive_to_pixel,
         }
     }
 
-    fn transform_point(&self, point: RawUnitSquarePoint) -> Point2D<f64, Pixel> {
-        self.point_to_pixel.transform_point(point)
+    fn transform_directive(&self, point: DirectivePoint) -> Point2D<f64, Pixel> {
+        self.directive_to_pixel.transform_point(point)
     }
 
     pub const fn cos(&self) -> f64 {
@@ -137,12 +152,12 @@ impl<'a, W: Write> PathWriter<'a, W> {
         Self { xform, w }
     }
 
-    fn point(&mut self, point: RawUnitSquarePoint) -> std::fmt::Result {
-        let point = self.xform.transform_point(point);
+    fn point(&mut self, point: DirectivePoint) -> std::fmt::Result {
+        let point = self.xform.transform_directive(point);
         write!(self.w, " {} {}", point.x, point.y)
     }
 
-    fn directive(&mut self, directive: PathDirective<UnitSquare>) -> std::fmt::Result {
+    fn directive(&mut self, directive: PathDirective<Directive>) -> std::fmt::Result {
         match directive {
             PathDirective::Start(p0) => {
                 write!(self.w, "M")?;
@@ -158,14 +173,17 @@ impl<'a, W: Write> PathWriter<'a, W> {
     }
 }
 
-fn poly_path(poly: &Poly) -> impl Iterator<Item = PathDirective<UnitSquare>> {
+fn poly_path(
+    poly: &Poly,
+    xform: &DirectiveTransform,
+) -> impl Iterator<Item = PathDirective<Directive>> {
     poly.iter()
         .next()
-        .map(|segment| PathDirective::Start(segment.0.resolve()))
+        .map(|segment| PathDirective::Start(xform.resolve_point(segment.0)))
         .into_iter()
         .chain(
             poly.iter()
-                .map(|segment| PathDirective::Linear(segment.1.resolve())),
+                .map(|segment| PathDirective::Linear(xform.resolve_point(segment.1))),
         )
         .chain(std::iter::once(PathDirective::End))
 }
@@ -179,8 +197,8 @@ pub fn emit(
     textures: &LandTextureBlobs<'_>,
 ) -> std::fmt::Result {
     let viewbox = xform
-        .tilt
-        .transform_point(RawUnitSquarePoint::new(1.0, 1.0))
+        .dxform
+        .resolve_point(UnitSquarePoint::Raw(RawUnitSquarePoint::new(1.0, 1.0)))
         * xform.scale;
     writeln!(
         out,
@@ -206,7 +224,7 @@ pub fn emit(
 
         let mut path = String::new();
         let mut writer = PathWriter::new(xform, &mut path);
-        for directive in poly_path(poly) {
+        for directive in poly_path(poly, &xform.dxform) {
             writer.directive(directive)?;
         }
         writeln!(
