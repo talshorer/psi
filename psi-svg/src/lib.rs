@@ -121,9 +121,9 @@ impl Segment {
     }
 }
 
-enum PathDirective {
-    Start(RawUnitSquarePoint),
-    Linear(RawUnitSquarePoint),
+enum PathDirective<U> {
+    Start(Point2D<f64, U>),
+    Linear(Point2D<f64, U>),
     End,
 }
 
@@ -142,7 +142,7 @@ impl<'a, W: Write> PathWriter<'a, W> {
         write!(self.w, " {} {}", point.x, point.y)
     }
 
-    fn directive(&mut self, directive: PathDirective) -> std::fmt::Result {
+    fn directive(&mut self, directive: PathDirective<UnitSquare>) -> std::fmt::Result {
         match directive {
             PathDirective::Start(p0) => {
                 write!(self.w, "M")?;
@@ -158,7 +158,7 @@ impl<'a, W: Write> PathWriter<'a, W> {
     }
 }
 
-fn poly_path(poly: &Poly) -> impl Iterator<Item = PathDirective> {
+fn poly_path(poly: &Poly) -> impl Iterator<Item = PathDirective<UnitSquare>> {
     poly.iter()
         .next()
         .map(|segment| PathDirective::Start(segment.0.resolve()))
