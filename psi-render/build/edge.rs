@@ -317,7 +317,6 @@ fn syntax_tree(curves: Vec<Vec<PathDirectiveCubic<UnitSquare>>>) -> proc_macro2:
 }
 
 /// Start with an SVG that looks close to half a board's edge (`run_path_builder`)`, then:
-/// - Transform from 60-degree-tilt pixel space to unit square space.
 /// - Convert it to absolute points and convert smooth (`d`) to raw cubic (`C`).
 /// - Add a reflection of itself.
 /// - Split by relative length at every boundary position, cut path.
