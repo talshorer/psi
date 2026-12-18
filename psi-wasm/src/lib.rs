@@ -1,3 +1,4 @@
+use psi_topology::layout::Layout;
 use wasm_bindgen::{JsError, JsValue, prelude::wasm_bindgen};
 
 #[derive(serde::Deserialize)]
@@ -28,10 +29,22 @@ fn validate_scale(scale: f64) -> Result<(), JsError> {
     }
 }
 
+fn render(layout: &Layout, scale: f64) -> Result<String, JsError> {
+    validate_scale(scale)?;
+    psi_render::from_layout(
+        layout,
+        scale,
+        std::f64::consts::FRAC_PI_3,
+        &psi_render::PsiRenderAlgo::ForceOnly(Default::default()),
+        Default::default(),
+        false,
+    )
+    .map_err(Into::into)
+}
+
 #[wasm_bindgen]
 pub fn layout_svg(value: JsValue) -> Result<String, JsError> {
     let LayoutSvgRequest { layout, scale } = serde_wasm_bindgen::from_value(value)?;
-    validate_scale(scale)?;
     let layout = match layout {
         LayoutId::A => &psi_topology::layout::data::A,
         LayoutId::B => &psi_topology::layout::data::B,
@@ -43,13 +56,5 @@ pub fn layout_svg(value: JsValue) -> Result<String, JsError> {
         LayoutId::H => &psi_topology::layout::data::H,
     }
     .layout();
-    let svg = psi_render::from_layout(
-        &layout,
-        scale,
-        std::f64::consts::FRAC_PI_3,
-        &psi_render::PsiRenderAlgo::ForceOnly(Default::default()),
-        Default::default(),
-        false,
-    )?;
-    Ok(svg)
+    render(&layout, scale)
 }
