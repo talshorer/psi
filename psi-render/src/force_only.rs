@@ -211,7 +211,7 @@ impl ForceOnlyConfig {
     }
 
     const fn default_margin() -> f64 {
-        0.1
+        0.25
     }
 
     const fn default_spring_force2() -> ForceByDistanceScale {
