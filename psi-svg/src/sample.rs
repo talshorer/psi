@@ -29,7 +29,7 @@ impl<U> SingleCubicCurve<U> {
     }
 }
 
-struct SingleCubicCurveSample {
+struct CubicCurveSample {
     t: f64,
     length_up_to: f64,
 }
@@ -37,7 +37,7 @@ struct SingleCubicCurveSample {
 pub struct CubicCurveSamples<U> {
     curve: SingleCubicCurve<U>,
     total_length: f64,
-    samples: Vec<SingleCubicCurveSample>,
+    samples: Vec<CubicCurveSample>,
 }
 
 impl<U> CubicCurveSamples<U> {
@@ -52,7 +52,7 @@ impl<U> CubicCurveSamples<U> {
             let new = curve.lerp(t).m;
             total_length += new.distance_to(cursor);
             cursor = new;
-            samples.push(SingleCubicCurveSample {
+            samples.push(CubicCurveSample {
                 t,
                 length_up_to: total_length,
             });
