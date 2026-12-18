@@ -4,7 +4,7 @@ use euclid::{Scale, Transform2D, Vector2D};
 use psi_svg::{
     PathDirectiveCubic,
     edge::linear_boundary_position,
-    sample::{SingleCubicCurve, SingleCubicCurveLerp, SingleCubicCurveSamples},
+    sample::{CubicCurveSamples, SingleCubicCurve, SingleCubicCurveLerp},
     units::{Pixel, RawUnitSquarePoint, UnitSquare},
 };
 use psi_topology::layout::Boundary;
@@ -126,18 +126,18 @@ fn run_path_builder<P: PathBuilder>(mut pb: P) -> P {
 
 struct EdgeCubicCurveSamples {
     total_length: f64,
-    parts: Vec<SingleCubicCurveSamples<UnitSquare>>,
+    parts: Vec<CubicCurveSamples<UnitSquare>>,
 }
 
 impl EdgeCubicCurveSamples {
-    fn calc_total_length(parts: &[SingleCubicCurveSamples<UnitSquare>]) -> f64 {
+    fn calc_total_length(parts: &[CubicCurveSamples<UnitSquare>]) -> f64 {
         parts.iter().map(|part| part.total_length()).sum()
     }
 
     fn new(directives: &[PathDirectiveCubic<UnitSquare>]) -> Self {
-        let mut parts = Vec::<SingleCubicCurveSamples<UnitSquare>>::with_capacity(directives.len());
+        let mut parts = Vec::<CubicCurveSamples<UnitSquare>>::with_capacity(directives.len());
         for directive in directives.iter().cloned() {
-            parts.push(SingleCubicCurveSamples::new(SingleCubicCurve {
+            parts.push(CubicCurveSamples::new(SingleCubicCurve {
                 p0: parts
                     .last()
                     .map(|part| part.curve().directive.p1)
@@ -177,7 +177,7 @@ impl EdgeCubicCurveSamples {
         let curve = part.curve();
         let p0 = curve.p0;
         let p1 = curve.directive.p1;
-        self.parts[idx] = SingleCubicCurveSamples::new(SingleCubicCurve {
+        self.parts[idx] = CubicCurveSamples::new(SingleCubicCurve {
             p0,
             directive: PathDirectiveCubic {
                 c0: q0,
@@ -187,7 +187,7 @@ impl EdgeCubicCurveSamples {
         });
         self.parts.insert(
             idx + 1,
-            SingleCubicCurveSamples::new(SingleCubicCurve {
+            CubicCurveSamples::new(SingleCubicCurve {
                 p0: m,
                 directive: PathDirectiveCubic { c0: r1, c1: q2, p1 },
             }),

@@ -34,13 +34,13 @@ struct SingleCubicCurveSample {
     length_up_to: f64,
 }
 
-pub struct SingleCubicCurveSamples<U> {
+pub struct CubicCurveSamples<U> {
     curve: SingleCubicCurve<U>,
     total_length: f64,
     samples: Vec<SingleCubicCurveSample>,
 }
 
-impl<U> SingleCubicCurveSamples<U> {
+impl<U> CubicCurveSamples<U> {
     const STEPS: usize = 1000;
 
     pub fn new(curve: SingleCubicCurve<U>) -> Self {
