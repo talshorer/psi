@@ -2,7 +2,7 @@ use euclid::Point2D;
 
 use crate::PathDirectiveCubic;
 
-pub struct SingleCubicCurveLerp<U> {
+pub struct CubicCurveLerp<U> {
     pub q0: Point2D<f64, U>,
     pub q2: Point2D<f64, U>,
     pub r0: Point2D<f64, U>,
@@ -16,7 +16,7 @@ pub struct CubicCurve<U> {
 }
 
 impl<U> CubicCurve<U> {
-    fn lerp(&self, t: f64) -> SingleCubicCurveLerp<U> {
+    fn lerp(&self, t: f64) -> CubicCurveLerp<U> {
         debug_assert_eq!(t.clamp(0.0, 1.0), t);
         // https://en.wikipedia.org/wiki/B%C3%A9zier_curve#Higher-order_curves
         let q0 = self.p0.lerp(self.directive.c0, t);
@@ -25,7 +25,7 @@ impl<U> CubicCurve<U> {
         let r0 = q0.lerp(q1, t);
         let r1 = q1.lerp(q2, t);
         let m = r0.lerp(r1, t);
-        SingleCubicCurveLerp { q0, q2, r0, r1, m }
+        CubicCurveLerp { q0, q2, r0, r1, m }
     }
 }
 
@@ -64,7 +64,7 @@ impl<U> CubicCurveSamples<U> {
         }
     }
 
-    pub fn curve_to_lerp(&self, length_along: f64) -> SingleCubicCurveLerp<U> {
+    pub fn curve_to_lerp(&self, length_along: f64) -> CubicCurveLerp<U> {
         let idx = match self
             .samples
             .binary_search_by(|sample| sample.length_up_to.total_cmp(&length_along))

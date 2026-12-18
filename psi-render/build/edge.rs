@@ -4,7 +4,7 @@ use euclid::{Scale, Transform2D, Vector2D};
 use psi_svg::{
     PathDirectiveCubic,
     edge::linear_boundary_position,
-    sample::{CubicCurve, CubicCurveSamples, SingleCubicCurveLerp},
+    sample::{CubicCurve, CubicCurveLerp, CubicCurveSamples},
     units::{Pixel, RawUnitSquarePoint, UnitSquare},
 };
 use psi_topology::layout::Boundary;
@@ -173,7 +173,7 @@ impl EdgeCubicCurveSamples {
                 left = part.total_length();
                 (self.parts.len() - 1, part)
             });
-        let SingleCubicCurveLerp { q0, q2, r0, r1, m } = part.curve_to_lerp(left);
+        let CubicCurveLerp { q0, q2, r0, r1, m } = part.curve_to_lerp(left);
         let curve = part.curve();
         let p0 = curve.p0;
         let p1 = curve.directive.p1;
