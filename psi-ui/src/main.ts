@@ -10,6 +10,6 @@ await initializeWasm()
 
 const renderSvg = (layout: LayoutId, scale: number) => layout_svg({ layout: layout, scale: scale });
 
-renderBoards(mapState.boards, renderSvg);
 renderTray(renderSvg);
-registerEventListeners(renderSvg);
+renderBoards(mapState.boards);
+registerEventListeners();

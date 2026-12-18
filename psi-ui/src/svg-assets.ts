@@ -12,14 +12,7 @@ type RenderSvg = (layout: LayoutId, scale: number) => string;
 
 const assets = new Map<LayoutId, SvgAsset>();
 
-export function getSvgAsset(layout: LayoutId, renderSvg: RenderSvg): SvgAsset {
-    const cached = assets.get(layout);
-
-    if (cached) {
-        return cached;
-    }
-
-    const svgMarkup = renderSvg(layout, BOARD_SVG_SCALE);
+function insertSvgAsset(layout: LayoutId, svgMarkup: string): SvgAsset {
     const sourceDoc = new DOMParser().parseFromString(svgMarkup, "image/svg+xml");
     const root = sourceDoc.documentElement as unknown as SVGSVGElement;
 
@@ -36,4 +29,19 @@ export function getSvgAsset(layout: LayoutId, renderSvg: RenderSvg): SvgAsset {
 
     assets.set(layout, asset);
     return asset;
+}
+
+export function getSvgAsset(layout: LayoutId, renderSvg: RenderSvg | null): SvgAsset | null {
+    const cached = assets.get(layout);
+
+    if (cached) {
+        return cached;
+    }
+
+    if (!renderSvg) {
+        return null;
+    }
+
+    const svgMarkup = renderSvg(layout, BOARD_SVG_SCALE);
+    return insertSvgAsset(layout, svgMarkup);
 }

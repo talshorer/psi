@@ -27,10 +27,7 @@ function updateBoardElement(group: SVGGElement, board: Board): void {
     );
 }
 
-export function renderBoards(
-    boards: Board[],
-    renderSvg: (layout: LayoutId, scale: number) => string,
-): void {
+export function renderBoards(boards: Board[],): void {
     const svg = document.querySelector<SVGSVGElement>("#boards");
 
     if (!svg) {
@@ -40,7 +37,7 @@ export function renderBoards(
     svg.replaceChildren();
 
     for (const board of boards) {
-        svg.appendChild(createBoardElement(board, getSvgAsset(board.layout, renderSvg)));
+        svg.appendChild(createBoardElement(board, getSvgAsset(board.layout, null)!));
     }
 }
 

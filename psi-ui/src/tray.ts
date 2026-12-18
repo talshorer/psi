@@ -24,7 +24,7 @@ export function renderTray(
 
         const image = document.createElement("img");
         image.alt = `Layout ${layout}`;
-        const asset = getSvgAsset(layout, renderSvg);
+        const asset = getSvgAsset(layout, renderSvg)!;
         const previewScale = TRAY_SCALE / BOARD_SVG_SCALE;
         image.src = asset.url;
         image.style.width = `${asset.width * previewScale}px`;

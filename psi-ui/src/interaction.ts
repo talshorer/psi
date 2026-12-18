@@ -84,10 +84,7 @@ function clickBoard(event: PointerEvent): void {
     workspace.setPointerCapture(event.pointerId);
 }
 
-function clickTray(
-    event: PointerEvent,
-    renderSvg: (layout: LayoutId, scale: number) => string,
-): void {
+function clickTray(event: PointerEvent,): void {
     const template = event.target instanceof Element
         ? event.target.closest<HTMLElement>(".board-template")
         : null;
@@ -107,7 +104,7 @@ function clickTray(
     mapState.boards.push(board);
     workspace.setPointerCapture(event.pointerId);
     // TODO can we not rerender everything every time?
-    renderBoards(mapState.boards, renderSvg);
+    renderBoards(mapState.boards);
     startDrag(board, id, "tray", pointer);
 }
 
@@ -156,12 +153,10 @@ function releasePointer(event: PointerEvent): void {
     interactionState.drag = null;
 }
 
-export function registerEventListeners(
-    renderSvg: (layout: LayoutId, scale: number) => string,
-): void {
+export function registerEventListeners(): void {
     workspace.addEventListener("pointerdown", (event) => {
         clickBoard(event);
-        clickTray(event, renderSvg);
+        clickTray(event);
     });
 
     workspace.addEventListener("pointermove", (event) => {
