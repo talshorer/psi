@@ -4,7 +4,7 @@ use euclid::{Scale, Transform2D, Vector2D};
 use psi_svg::{
     PathDirectiveCubic,
     edge::linear_boundary_position,
-    sample::{CubicCurveSamples, SingleCubicCurve, SingleCubicCurveLerp},
+    sample::{CubicCurve, CubicCurveSamples, SingleCubicCurveLerp},
     units::{Pixel, RawUnitSquarePoint, UnitSquare},
 };
 use psi_topology::layout::Boundary;
@@ -137,7 +137,7 @@ impl EdgeCubicCurveSamples {
     fn new(directives: &[PathDirectiveCubic<UnitSquare>]) -> Self {
         let mut parts = Vec::<CubicCurveSamples<UnitSquare>>::with_capacity(directives.len());
         for directive in directives.iter().cloned() {
-            parts.push(CubicCurveSamples::new(SingleCubicCurve {
+            parts.push(CubicCurveSamples::new(CubicCurve {
                 p0: parts
                     .last()
                     .map(|part| part.curve().directive.p1)
@@ -177,7 +177,7 @@ impl EdgeCubicCurveSamples {
         let curve = part.curve();
         let p0 = curve.p0;
         let p1 = curve.directive.p1;
-        self.parts[idx] = CubicCurveSamples::new(SingleCubicCurve {
+        self.parts[idx] = CubicCurveSamples::new(CubicCurve {
             p0,
             directive: PathDirectiveCubic {
                 c0: q0,
@@ -187,7 +187,7 @@ impl EdgeCubicCurveSamples {
         });
         self.parts.insert(
             idx + 1,
-            CubicCurveSamples::new(SingleCubicCurve {
+            CubicCurveSamples::new(CubicCurve {
                 p0: m,
                 directive: PathDirectiveCubic { c0: r1, c1: q2, p1 },
             }),

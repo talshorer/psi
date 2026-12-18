@@ -10,12 +10,12 @@ pub struct SingleCubicCurveLerp<U> {
     pub m: Point2D<f64, U>,
 }
 
-pub struct SingleCubicCurve<U> {
+pub struct CubicCurve<U> {
     pub p0: Point2D<f64, U>,
     pub directive: PathDirectiveCubic<U>,
 }
 
-impl<U> SingleCubicCurve<U> {
+impl<U> CubicCurve<U> {
     fn lerp(&self, t: f64) -> SingleCubicCurveLerp<U> {
         debug_assert_eq!(t.clamp(0.0, 1.0), t);
         // https://en.wikipedia.org/wiki/B%C3%A9zier_curve#Higher-order_curves
@@ -35,7 +35,7 @@ struct CubicCurveSample {
 }
 
 pub struct CubicCurveSamples<U> {
-    curve: SingleCubicCurve<U>,
+    curve: CubicCurve<U>,
     total_length: f64,
     samples: Vec<CubicCurveSample>,
 }
@@ -43,7 +43,7 @@ pub struct CubicCurveSamples<U> {
 impl<U> CubicCurveSamples<U> {
     const STEPS: usize = 1000;
 
-    pub fn new(curve: SingleCubicCurve<U>) -> Self {
+    pub fn new(curve: CubicCurve<U>) -> Self {
         let mut samples = Vec::new();
         let mut total_length = 0.0;
         let mut cursor = curve.p0;
@@ -82,7 +82,7 @@ impl<U> CubicCurveSamples<U> {
         self.curve.lerp(sample.t)
     }
 
-    pub const fn curve(&self) -> &SingleCubicCurve<U> {
+    pub const fn curve(&self) -> &CubicCurve<U> {
         &self.curve
     }
 
