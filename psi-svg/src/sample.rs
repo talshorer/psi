@@ -1,6 +1,6 @@
 use euclid::Point2D;
 
-use crate::PathDirectiveCubic;
+use crate::{PathDirectiveCubic, RawSegment};
 
 pub struct CubicCurveLerp<U> {
     pub q0: Point2D<f64, U>,
@@ -32,7 +32,6 @@ impl<U> CubicCurve<U> {
 struct CubicCurveSample<U> {
     t: f64,
     length_up_to: f64,
-    #[expect(dead_code, reason = "Used in subsequent commit")]
     point: Point2D<f64, U>,
 }
 
@@ -91,5 +90,14 @@ impl<U> CubicCurveSamples<U> {
 
     pub const fn total_length(&self) -> f64 {
         self.total_length
+    }
+
+    pub(crate) fn intersects(&self, segment: &RawSegment<U>) -> Option<Point2D<f64, U>> {
+        let mut cursor = self.curve().p0;
+        self.samples.iter().find_map(|sample| {
+            let crosses = segment.crosses(&RawSegment(cursor, sample.point));
+            cursor = sample.point;
+            crosses
+        })
     }
 }

@@ -10,6 +10,7 @@ use psi_topology::layout::{
 use crate::{
     edge::{EdgeCurve, EdgeCurveResolveSegment},
     poly::Poly,
+    sample::{CubicCurve, CubicCurveSamples},
     texture::LandTextureBlobs,
     units::{
         Directive, DirectivePoint, Pixel, RawDirectiveTransform, RawUnitSquarePoint, UnitSquare,
@@ -365,9 +366,63 @@ fn poly_path(
 pub struct PolyLands(pub BTreeMap<LandNum, (Terrain, Poly)>);
 
 #[derive(Debug, thiserror::Error)]
+#[error("PolyIntersectsItselfOnEdge")]
+pub struct PolyIntersectsItselfOnEdge;
+
+fn check_poly_edge_intersection(
+    poly_path: &[PathDirective<Directive>],
+) -> Result<(), PolyIntersectsItselfOnEdge> {
+    let mut cubics = Vec::new();
+    let mut linears = Vec::new();
+    let mut p0 = DirectivePoint::zero();
+    for directive in poly_path {
+        match directive {
+            PathDirective::Start(new_p0) => {
+                assert!(p0.x == 0.0);
+                assert!(p0.y == 0.0);
+                p0 = *new_p0;
+            }
+            PathDirective::End => (),
+            PathDirective::Linear(p1) => {
+                linears.push(RawSegment(p0, *p1));
+                p0 = *p1;
+            }
+            PathDirective::Cubic(PathDirectiveCubic { c0, c1, p1 }) => {
+                cubics.push(CubicCurveSamples::new(CubicCurve {
+                    p0,
+                    directive: PathDirectiveCubic {
+                        c0: *c0,
+                        c1: *c1,
+                        p1: *p1,
+                    },
+                }));
+                p0 = *p1;
+            }
+        }
+    }
+    for linear in &linears {
+        // A true cut through the edge must hit twice: once to get "over" the edge, then again to go
+        // back "under" it. A single hit can come from a close call that only hit the linear
+        // approximation of a sample.
+        let mut already_hit = false;
+        for cubic in &cubics {
+            if cubic.intersects(linear).is_some() {
+                if already_hit {
+                    return Err(PolyIntersectsItselfOnEdge);
+                }
+                already_hit = true;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[derive(Debug, thiserror::Error)]
 pub enum EmitSvgError {
     #[error("Fmt({0})")]
     Fmt(#[from] std::fmt::Error),
+    #[error("{0}")]
+    PolyIntersectsItselfOnEdge(#[from] PolyIntersectsItselfOnEdge),
 }
 
 pub fn emit(
@@ -416,7 +471,9 @@ pub fn emit(
 
         let mut path = String::new();
         let mut writer = PathWriter::new(xform, &mut path);
-        for directive in poly_path(poly, &xform.dxform) {
+        let poly_path = poly_path(poly, &xform.dxform).collect::<Vec<_>>();
+        check_poly_edge_intersection(&poly_path)?;
+        for directive in poly_path {
             writer.directive(&directive)?;
         }
         writeln!(
