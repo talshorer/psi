@@ -46,9 +46,28 @@ function startDrag(
 }
 
 function clickBoard(event: PointerEvent): void {
-    const boardId = event.target instanceof Element
-        ? event.target.closest<SVGGElement>(".board")?.dataset.boardId
-        : null;
+    const boards = document.elementsFromPoint(event.clientX, event.clientY)
+        .map(element => element.closest<SVGGElement>(".board"))
+        .filter((element): element is SVGGElement => element !== null)
+        .map(element => {
+            const matrix = element.getScreenCTM()!;
+            const bbox = element.getBBox();
+            const center = new DOMPoint(
+                bbox.x + bbox.width / 2,
+                bbox.y + bbox.height / 2
+            ).matrixTransform(matrix);
+            const dx = center.x - event.clientX;
+            const dy = center.y - event.clientY;
+            return { dss: dx * dx + dy * dy, boardId: element.dataset.boardId! };
+        });
+
+    if (boards.length === 0) {
+        return;
+    }
+
+    const boardId = boards
+        .reduce((best, current) => (current.dss < best.dss ? current : best))
+        .boardId;
 
     if (!boardId) {
         return;
