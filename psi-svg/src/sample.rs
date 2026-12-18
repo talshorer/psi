@@ -29,15 +29,17 @@ impl<U> CubicCurve<U> {
     }
 }
 
-struct CubicCurveSample {
+struct CubicCurveSample<U> {
     t: f64,
     length_up_to: f64,
+    #[expect(dead_code, reason = "Used in subsequent commit")]
+    point: Point2D<f64, U>,
 }
 
 pub struct CubicCurveSamples<U> {
     curve: CubicCurve<U>,
     total_length: f64,
-    samples: Vec<CubicCurveSample>,
+    samples: Vec<CubicCurveSample<U>>,
 }
 
 impl<U> CubicCurveSamples<U> {
@@ -55,6 +57,7 @@ impl<U> CubicCurveSamples<U> {
             samples.push(CubicCurveSample {
                 t,
                 length_up_to: total_length,
+                point: new,
             });
         }
         Self {
