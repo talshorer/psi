@@ -11,7 +11,9 @@ use crate::{
     edge::{EdgeCurve, EdgeCurveResolveSegment},
     poly::Poly,
     texture::LandTextureBlobs,
-    units::{Directive, DirectivePoint, Pixel, RawDirectiveTransform, RawUnitSquarePoint},
+    units::{
+        Directive, DirectivePoint, Pixel, RawDirectiveTransform, RawUnitSquarePoint, UnitSquare,
+    },
 };
 
 pub mod edge;
@@ -241,15 +243,15 @@ impl PartialEq for UnitSquarePoint {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Segment(pub UnitSquarePoint, pub UnitSquarePoint);
+struct RawSegment<U>(Point2D<f64, U>, Point2D<f64, U>);
 
-impl Segment {
-    pub fn crosses(&self, other: &Self) -> Option<RawUnitSquarePoint> {
+impl<U> RawSegment<U> {
+    fn crosses(&self, other: &Self) -> Option<Point2D<f64, U>> {
         // https://en.wikipedia.org/wiki/Line%E2%80%93line_intersection#Given_two_points_on_each_line_segment
-        let v1 = self.0.resolve();
-        let v2 = self.1.resolve();
-        let v3 = other.0.resolve();
-        let v4 = other.1.resolve();
+        let v1 = self.0;
+        let v2 = self.1;
+        let v3 = other.0;
+        let v4 = other.1;
         let diff1 = v2 - v1;
         let diff2 = v4 - v3;
         let det = diff1.x * diff2.y - diff1.y * diff2.x;
@@ -261,6 +263,19 @@ impl Segment {
         const ZERO: f64 = 0.000001;
         const ONE: f64 = 0.999999;
         (t > ZERO && t < ONE && u > ZERO && u < ONE).then_some(v1 + (v2 - v1) * t)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Segment(pub UnitSquarePoint, pub UnitSquarePoint);
+
+impl Segment {
+    fn to_raw(self) -> RawSegment<UnitSquare> {
+        RawSegment(self.0.resolve(), self.1.resolve())
+    }
+
+    pub fn crosses(&self, other: &Self) -> Option<RawUnitSquarePoint> {
+        self.to_raw().crosses(&other.to_raw())
     }
 }
 
