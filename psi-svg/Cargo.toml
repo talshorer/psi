@@ -15,6 +15,7 @@ either.workspace = true
 enum-map.workspace = true
 euclid.workspace = true
 png.workspace = true
+thiserror.workspace = true
 
 psi-topology = { path = "../psi-topology" }
 

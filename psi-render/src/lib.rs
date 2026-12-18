@@ -1,5 +1,5 @@
 use psi_svg::{
-    PixelTransform, UnitSquarePoint,
+    EmitSvgError, PixelTransform, UnitSquarePoint,
     poly::{Poly, PolyBuilder},
     units::RawUnitSquarePoint,
 };
@@ -28,8 +28,8 @@ pub enum PsiRenderError {
     ForSegVor(#[from] for_seg_vor::ForSegVorError),
     #[error("ForceOnly({0})")]
     ForceOnly(#[from] force_only::ForceOnlyError),
-    #[error("Fmt({0})")]
-    Fmt(#[from] std::fmt::Error),
+    #[error("EmitSvg({0})")]
+    EmitSvg(#[from] EmitSvgError),
 }
 
 pub enum PsiRenderAlgo {

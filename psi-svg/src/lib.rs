@@ -348,12 +348,18 @@ fn poly_path(
 
 pub struct PolyLands(pub BTreeMap<LandNum, (Terrain, Poly)>);
 
+#[derive(Debug, thiserror::Error)]
+pub enum EmitSvgError {
+    #[error("Fmt({0})")]
+    Fmt(#[from] std::fmt::Error),
+}
+
 pub fn emit(
     out: &mut impl Write,
     lands: PolyLands,
     xform: &PixelTransform,
     textures: &LandTextureBlobs<'_>,
-) -> std::fmt::Result {
+) -> Result<(), EmitSvgError> {
     // TODO dig deeper to why `.highest()` cuts it a bit short.
     //      ideally `.highest()` would be fixed and `* 1.1` would not be needed here.
     let high = xform.dxform.edge_curve.highest() * 1.1;

@@ -1317,6 +1317,7 @@ dependencies = [
  "euclid",
  "png 0.17.16",
  "psi-topology",
+ "thiserror",
 ]
 
 [[package]]
