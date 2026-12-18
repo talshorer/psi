@@ -82,6 +82,7 @@ mod tests {
         PsiRenderAlgo::ForceOnly(force_only::ForceOnlyConfig {
             spring_force: default.spring_force * Scale::new(10.0),
             pressure: default.pressure * Scale::new(10.0),
+            margin: default.margin,
             spring_force2: default.spring_force2 * Scale::new(10.0),
             edge_push_force: default.edge_push_force * Scale::new(10.0),
             spring_iters: default.spring_iters / 10,

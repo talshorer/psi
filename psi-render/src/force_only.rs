@@ -189,6 +189,8 @@ pub struct ForceOnlyConfig {
     pub(crate) spring_force: ForceByDistanceScale,
     #[serde(default = "ForceOnlyConfig::default_pressure")]
     pub(crate) pressure: ForceByInverseDistanceScale,
+    #[serde(default = "ForceOnlyConfig::default_margin")]
+    pub(crate) margin: f64,
     #[serde(default = "ForceOnlyConfig::default_spring_force2")]
     pub(crate) spring_force2: ForceByDistanceScale,
     #[serde(default = "ForceOnlyConfig::default_edge_push_force")]
@@ -206,6 +208,10 @@ impl ForceOnlyConfig {
 
     const fn default_pressure() -> ForceByInverseDistanceScale {
         Scale::new(0.0006)
+    }
+
+    const fn default_margin() -> f64 {
+        0.1
     }
 
     const fn default_spring_force2() -> ForceByDistanceScale {
@@ -230,6 +236,7 @@ impl Default for ForceOnlyConfig {
         Self {
             spring_force: Self::default_spring_force(),
             pressure: Self::default_pressure(),
+            margin: Self::default_margin(),
             spring_force2: Self::default_spring_force2(),
             edge_push_force: Self::default_edge_push_force(),
             spring_iters: Self::default_spring_iters(),
@@ -317,22 +324,31 @@ impl<'a> Graph<'a> {
                 *self.force.get_mut(v2).unwrap() -= force;
             }
         }
+        let unmargin = 1.0 - self.config.margin;
         for v in self.vertices.keys() {
             let pos = self.position[v].resolve();
             let mut force = UnitSquareForce::zero();
-            if pos.x < 0.1 {
-                force +=
-                    UnitSquareForce::new((0.1 - pos.x) * self.config.edge_push_force.get(), 0.0)
-            } else if pos.x > 0.9 {
-                force +=
-                    UnitSquareForce::new((0.9 - pos.x) * self.config.edge_push_force.get(), 0.0)
+            if pos.x < self.config.margin {
+                force += UnitSquareForce::new(
+                    (self.config.margin - pos.x) * self.config.edge_push_force.get(),
+                    0.0,
+                )
+            } else if pos.x > unmargin {
+                force += UnitSquareForce::new(
+                    (unmargin - pos.x) * self.config.edge_push_force.get(),
+                    0.0,
+                )
             }
-            if pos.y < 0.1 {
-                force +=
-                    UnitSquareForce::new(0.0, (0.1 - pos.y) * self.config.edge_push_force.get())
-            } else if pos.y > 0.9 {
-                force +=
-                    UnitSquareForce::new(0.0, (0.9 - pos.y) * self.config.edge_push_force.get())
+            if pos.y < self.config.margin {
+                force += UnitSquareForce::new(
+                    0.0,
+                    (self.config.margin - pos.y) * self.config.edge_push_force.get(),
+                )
+            } else if pos.y > unmargin {
+                force += UnitSquareForce::new(
+                    0.0,
+                    (unmargin - pos.y) * self.config.edge_push_force.get(),
+                )
             }
             *self.force.get_mut(v).unwrap() += force;
         }
