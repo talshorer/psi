@@ -126,16 +126,16 @@ fn run_path_builder<P: PathBuilder>(mut pb: P) -> P {
 
 struct CubicCurveSamples {
     total_length: f64,
-    parts: Vec<SingleCubicCurveSamples>,
+    parts: Vec<SingleCubicCurveSamples<UnitSquare>>,
 }
 
 impl CubicCurveSamples {
-    fn calc_total_length(parts: &[SingleCubicCurveSamples]) -> f64 {
+    fn calc_total_length(parts: &[SingleCubicCurveSamples<UnitSquare>]) -> f64 {
         parts.iter().map(|part| part.total_length()).sum()
     }
 
     fn new(directives: &[PathDirectiveCubic<UnitSquare>]) -> Self {
-        let mut parts = Vec::<SingleCubicCurveSamples>::with_capacity(directives.len());
+        let mut parts = Vec::<SingleCubicCurveSamples<UnitSquare>>::with_capacity(directives.len());
         for directive in directives.iter().cloned() {
             parts.push(SingleCubicCurveSamples::new(SingleCubicCurve {
                 p0: parts

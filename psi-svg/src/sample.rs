@@ -1,23 +1,22 @@
-use crate::{
-    PathDirectiveCubic,
-    units::{RawUnitSquarePoint, UnitSquare},
-};
+use euclid::Point2D;
 
-pub struct SingleCubicCurveLerp {
-    pub q0: RawUnitSquarePoint,
-    pub q2: RawUnitSquarePoint,
-    pub r0: RawUnitSquarePoint,
-    pub r1: RawUnitSquarePoint,
-    pub m: RawUnitSquarePoint,
+use crate::PathDirectiveCubic;
+
+pub struct SingleCubicCurveLerp<U> {
+    pub q0: Point2D<f64, U>,
+    pub q2: Point2D<f64, U>,
+    pub r0: Point2D<f64, U>,
+    pub r1: Point2D<f64, U>,
+    pub m: Point2D<f64, U>,
 }
 
-pub struct SingleCubicCurve {
-    pub p0: RawUnitSquarePoint,
-    pub directive: PathDirectiveCubic<UnitSquare>,
+pub struct SingleCubicCurve<U> {
+    pub p0: Point2D<f64, U>,
+    pub directive: PathDirectiveCubic<U>,
 }
 
-impl SingleCubicCurve {
-    fn lerp(&self, t: f64) -> SingleCubicCurveLerp {
+impl<U> SingleCubicCurve<U> {
+    fn lerp(&self, t: f64) -> SingleCubicCurveLerp<U> {
         debug_assert_eq!(t.clamp(0.0, 1.0), t);
         // https://en.wikipedia.org/wiki/B%C3%A9zier_curve#Higher-order_curves
         let q0 = self.p0.lerp(self.directive.c0, t);
@@ -35,16 +34,16 @@ struct SingleCubicCurveSample {
     length_up_to: f64,
 }
 
-pub struct SingleCubicCurveSamples {
-    curve: SingleCubicCurve,
+pub struct SingleCubicCurveSamples<U> {
+    curve: SingleCubicCurve<U>,
     total_length: f64,
     samples: Vec<SingleCubicCurveSample>,
 }
 
-impl SingleCubicCurveSamples {
+impl<U> SingleCubicCurveSamples<U> {
     const STEPS: usize = 1000;
 
-    pub fn new(curve: SingleCubicCurve) -> Self {
+    pub fn new(curve: SingleCubicCurve<U>) -> Self {
         let mut samples = Vec::new();
         let mut total_length = 0.0;
         let mut cursor = curve.p0;
@@ -65,7 +64,7 @@ impl SingleCubicCurveSamples {
         }
     }
 
-    pub fn curve_to_lerp(&self, length_along: f64) -> SingleCubicCurveLerp {
+    pub fn curve_to_lerp(&self, length_along: f64) -> SingleCubicCurveLerp<U> {
         let idx = match self
             .samples
             .binary_search_by(|sample| sample.length_up_to.total_cmp(&length_along))
@@ -83,7 +82,7 @@ impl SingleCubicCurveSamples {
         self.curve.lerp(sample.t)
     }
 
-    pub const fn curve(&self) -> &SingleCubicCurve {
+    pub const fn curve(&self) -> &SingleCubicCurve<U> {
         &self.curve
     }
 
