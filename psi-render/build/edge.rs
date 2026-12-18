@@ -124,12 +124,12 @@ fn run_path_builder<P: PathBuilder>(mut pb: P) -> P {
     pb
 }
 
-struct CubicCurveSamples {
+struct EdgeCubicCurveSamples {
     total_length: f64,
     parts: Vec<SingleCubicCurveSamples<UnitSquare>>,
 }
 
-impl CubicCurveSamples {
+impl EdgeCubicCurveSamples {
     fn calc_total_length(parts: &[SingleCubicCurveSamples<UnitSquare>]) -> f64 {
         parts.iter().map(|part| part.total_length()).sum()
     }
@@ -251,7 +251,7 @@ pub(super) fn generate_edge_curve(out_dir: &Path) -> Result<(), Box<dyn Error>> 
     assert!((directive_builder.cursor - RawUnitSquarePoint::new(1.0, 0.0)).length() < 1e-6);
     let directives = directive_builder.directives;
 
-    let mut samples = CubicCurveSamples::new(&directives);
+    let mut samples = EdgeCubicCurveSamples::new(&directives);
     let indices = Boundary::iter()
         .map(|boundary| (boundary, samples.cut(linear_boundary_position(boundary))))
         .collect::<HashMap<_, _>>();
