@@ -36,6 +36,7 @@ impl DirectiveTransform {
 }
 
 pub struct PixelTransform {
+    sin: f64,
     cos: f64,
     scale: PixelScale,
     dxform: DirectiveTransform,
@@ -53,6 +54,7 @@ impl PixelTransform {
             .then_scale(scale, scale);
         let scale = Scale::new(scale);
         Self {
+            sin,
             cos,
             scale,
             dxform,
@@ -62,6 +64,10 @@ impl PixelTransform {
 
     fn transform_directive(&self, point: DirectivePoint) -> Point2D<f64, Pixel> {
         self.directive_to_pixel.transform_point(point)
+    }
+
+    pub const fn sin(&self) -> f64 {
+        self.sin
     }
 
     pub const fn cos(&self) -> f64 {

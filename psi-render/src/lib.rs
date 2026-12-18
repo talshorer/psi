@@ -15,10 +15,9 @@ fn ocean(xform: &PixelTransform) -> Poly {
     let mut poly = PolyBuilder::default();
     poly.push(UnitSquarePoint::Corner(Corner::Clock1));
     poly.push(UnitSquarePoint::Corner(Corner::Clock11));
-    poly.push(UnitSquarePoint::Raw(RawUnitSquarePoint::new(
-        -xform.cos(),
-        0.5,
-    )));
+    poly.push(UnitSquarePoint::Raw(
+        RawUnitSquarePoint::new(-xform.cos(), 1.0) / (2.0 * xform.sin()),
+    ));
     poly.poly()
 }
 
