@@ -1,10 +1,9 @@
 use either::Either;
-use euclid::Transform2D;
 use psi_topology::layout::Boundary;
 
 use crate::{
     PathDirective, PathDirectiveCubic,
-    units::{Directive, RawUnitSquarePoint, UnitSquare},
+    units::{Directive, RawDirectiveTransform, RawUnitSquarePoint, UnitSquare},
 };
 
 const _: () = assert!(Boundary::MIN.0 == 1);
@@ -90,7 +89,7 @@ impl<'a> EdgeCurve<'a> {
 
     pub(crate) fn resolve_segment(
         &self,
-        xform: &Transform2D<f64, UnitSquare, Directive>,
+        xform: &RawDirectiveTransform,
         EdgeCurveResolveSegment { b0, b1 }: EdgeCurveResolveSegment,
     ) -> impl Iterator<Item = PathDirective<Directive>> {
         if b0 <= b1 {

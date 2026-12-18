@@ -11,7 +11,7 @@ use crate::{
     edge::{EdgeCurve, EdgeCurveResolveSegment},
     poly::Poly,
     texture::LandTextureBlobs,
-    units::{Directive, DirectivePoint, Pixel, RawUnitSquarePoint, UnitSquare},
+    units::{Directive, DirectivePoint, Pixel, RawDirectiveTransform, RawUnitSquarePoint},
 };
 
 pub mod edge;
@@ -61,9 +61,9 @@ impl EdgeBoundaryPoint {
 }
 
 struct DirectiveTransform<'a> {
-    tilt: Transform2D<f64, UnitSquare, Directive>,
+    tilt: RawDirectiveTransform,
     edge_curve: &'a EdgeCurve<'a>,
-    to_edge: EnumMap<Edge, Transform2D<f64, UnitSquare, Directive>>,
+    to_edge: EnumMap<Edge, RawDirectiveTransform>,
 }
 
 impl<'a> DirectiveTransform<'a> {
