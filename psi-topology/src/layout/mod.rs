@@ -19,6 +19,27 @@ pub struct LayoutData<'a> {
     pub coastals: &'a [usize],
 }
 
+#[derive(Debug)]
+pub struct OwnedLayoutdata {
+    pub envelope: Vec<usize>,
+    pub boundaries: (Vec<usize>, Vec<usize>, Vec<usize>),
+    pub internal_adjacencies: Vec<(usize, usize)>,
+    pub terrains: Vec<char>,
+    pub coastals: Vec<usize>,
+}
+
+impl OwnedLayoutdata {
+    pub fn data(&self) -> LayoutData<'_> {
+        LayoutData {
+            envelope: &self.envelope,
+            boundaries: (&self.boundaries.0, &self.boundaries.1, &self.boundaries.2),
+            internal_adjacencies: &self.internal_adjacencies,
+            terrains: &self.terrains,
+            coastals: &self.coastals,
+        }
+    }
+}
+
 #[derive(Hash, PartialEq, Eq)]
 pub struct ValidatedLayoutData<'a>(&'a LayoutData<'a>);
 

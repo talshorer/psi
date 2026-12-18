@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use psi_svg::{Segment, UnitSquarePoint, units::RawUnitSquarePoint};
-use psi_topology::layout::{Boundary, Layout, LayoutData, ValidatedLayoutData};
+use psi_topology::layout::{Boundary, Layout, OwnedLayoutdata, ValidatedLayoutData};
 use rand::{Rng as _, SeedableRng as _, seq::SliceRandom};
 use rand_chacha::ChaCha20Rng;
 
@@ -158,29 +158,6 @@ impl Scatter {
             self.links.push((idx1, idx2));
         };
         true
-    }
-}
-
-#[derive(Debug)]
-struct GeneratedLayout {
-    envelope: Vec<usize>,
-    boundaries: (Vec<usize>, Vec<usize>, Vec<usize>),
-    internal_adjacencies: Vec<(usize, usize)>,
-    terrains: Vec<char>,
-    coastals: Vec<usize>,
-}
-
-impl GeneratedLayout {
-    pub fn layout(&self) -> Rc<Layout> {
-        ValidatedLayoutData::validate(&LayoutData {
-            envelope: &self.envelope,
-            boundaries: (&self.boundaries.0, &self.boundaries.1, &self.boundaries.2),
-            internal_adjacencies: &self.internal_adjacencies,
-            terrains: &self.terrains,
-            coastals: &self.coastals,
-        })
-        .unwrap()
-        .layout()
     }
 }
 
@@ -355,21 +332,25 @@ impl<'a> LayoutGenerator<'a> {
 
         let terrains = self.config.balance.terrains(nr_lands, &mut self.rng);
 
-        GeneratedLayout {
-            envelope: self.envelope.clone(),
-            boundaries: (
-                self.boundaries[0].clone(),
-                self.boundaries[1].clone(),
-                self.boundaries[2].clone(),
-            ),
-            internal_adjacencies: scatter
-                .links
-                .iter()
-                .map(|(i, j)| (*i + 1, *j + 1))
-                .collect(),
-            terrains,
-            coastals: (1..=coastals).collect(),
-        }
+        ValidatedLayoutData::validate(
+            &OwnedLayoutdata {
+                envelope: self.envelope.clone(),
+                boundaries: (
+                    self.boundaries[0].clone(),
+                    self.boundaries[1].clone(),
+                    self.boundaries[2].clone(),
+                ),
+                internal_adjacencies: scatter
+                    .links
+                    .iter()
+                    .map(|(i, j)| (*i + 1, *j + 1))
+                    .collect(),
+                terrains,
+                coastals: (1..=coastals).collect(),
+            }
+            .data(),
+        )
+        .unwrap()
         .layout()
     }
 }
