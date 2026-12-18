@@ -309,21 +309,21 @@ impl<'a, W: Write> PathWriter<'a, W> {
         write!(self.w, " {} {}", point.x, point.y)
     }
 
-    fn directive(&mut self, directive: PathDirective<Directive>) -> std::fmt::Result {
+    fn directive(&mut self, directive: &PathDirective<Directive>) -> std::fmt::Result {
         match directive {
             PathDirective::Start(p0) => {
                 write!(self.w, "M")?;
-                self.point(p0)?;
+                self.point(*p0)?;
             }
             PathDirective::Linear(p1) => {
                 write!(self.w, " L")?;
-                self.point(p1)?;
+                self.point(*p1)?;
             }
             PathDirective::Cubic(PathDirectiveCubic { c0, c1, p1 }) => {
                 write!(self.w, " C")?;
-                self.point(c0)?;
-                self.point(c1)?;
-                self.point(p1)?;
+                self.point(*c0)?;
+                self.point(*c1)?;
+                self.point(*p1)?;
             }
             PathDirective::End => write!(self.w, " Z")?,
         }
@@ -395,7 +395,7 @@ pub fn emit(
         let mut path = String::new();
         let mut writer = PathWriter::new(xform, &mut path);
         for directive in poly_path(poly, &xform.dxform) {
-            writer.directive(directive)?;
+            writer.directive(&directive)?;
         }
         writeln!(
             out,
