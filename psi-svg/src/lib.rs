@@ -16,6 +16,7 @@ use crate::{
 
 pub mod edge;
 pub mod poly;
+pub mod sample;
 pub mod texture;
 pub mod units;
 

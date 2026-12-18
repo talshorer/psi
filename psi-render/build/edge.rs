@@ -4,6 +4,7 @@ use euclid::{Scale, Transform2D, Vector2D};
 use psi_svg::{
     PathDirectiveCubic,
     edge::linear_boundary_position,
+    sample::{SingleCubicCurve, SingleCubicCurveLerp, SingleCubicCurveSamples},
     units::{Pixel, RawUnitSquarePoint, UnitSquare},
 };
 use psi_topology::layout::Boundary;
@@ -123,87 +124,6 @@ fn run_path_builder<P: PathBuilder>(mut pb: P) -> P {
     pb
 }
 
-struct SingleCubicCurveLerp {
-    q0: RawUnitSquarePoint,
-    q2: RawUnitSquarePoint,
-    r0: RawUnitSquarePoint,
-    r1: RawUnitSquarePoint,
-    m: RawUnitSquarePoint,
-}
-
-struct SingleCubicCurve {
-    p0: RawUnitSquarePoint,
-    directive: PathDirectiveCubic<UnitSquare>,
-}
-
-impl SingleCubicCurve {
-    fn lerp(&self, t: f64) -> SingleCubicCurveLerp {
-        debug_assert_eq!(t.clamp(0.0, 1.0), t);
-        // https://en.wikipedia.org/wiki/B%C3%A9zier_curve#Higher-order_curves
-        let q0 = self.p0.lerp(self.directive.c0, t);
-        let q1 = self.directive.c0.lerp(self.directive.c1, t);
-        let q2 = self.directive.c1.lerp(self.directive.p1, t);
-        let r0 = q0.lerp(q1, t);
-        let r1 = q1.lerp(q2, t);
-        let m = r0.lerp(r1, t);
-        SingleCubicCurveLerp { q0, q2, r0, r1, m }
-    }
-}
-
-struct SingleCubicCurveSample {
-    t: f64,
-    length_up_to: f64,
-}
-
-struct SingleCubicCurveSamples {
-    curve: SingleCubicCurve,
-    total_length: f64,
-    samples: Vec<SingleCubicCurveSample>,
-}
-
-impl SingleCubicCurveSamples {
-    const STEPS: usize = 1000;
-
-    fn new(curve: SingleCubicCurve) -> Self {
-        let mut samples = Vec::new();
-        let mut total_length = 0.0;
-        let mut cursor = curve.p0;
-        for step in 0..Self::STEPS {
-            let t = step as f64 / Self::STEPS as f64;
-            let new = curve.lerp(t).m;
-            total_length += new.distance_to(cursor);
-            cursor = new;
-            samples.push(SingleCubicCurveSample {
-                t,
-                length_up_to: total_length,
-            });
-        }
-        Self {
-            curve,
-            total_length,
-            samples,
-        }
-    }
-
-    fn curve_to_lerp(&self, length_along: f64) -> SingleCubicCurveLerp {
-        let idx = match self
-            .samples
-            .binary_search_by(|sample| sample.length_up_to.total_cmp(&length_along))
-        {
-            Ok(idx) => idx,
-            Err(idx) => idx - 1,
-        };
-        let sample = &self.samples[idx];
-        debug_assert!(length_along >= sample.length_up_to);
-        debug_assert!(
-            self.samples
-                .get(idx + 1)
-                .is_none_or(|next_sample| length_along < next_sample.length_up_to)
-        );
-        self.curve.lerp(sample.t)
-    }
-}
-
 struct CubicCurveSamples {
     total_length: f64,
     parts: Vec<SingleCubicCurveSamples>,
@@ -211,7 +131,7 @@ struct CubicCurveSamples {
 
 impl CubicCurveSamples {
     fn calc_total_length(parts: &[SingleCubicCurveSamples]) -> f64 {
-        parts.iter().map(|part| part.total_length).sum()
+        parts.iter().map(|part| part.total_length()).sum()
     }
 
     fn new(directives: &[PathDirectiveCubic<UnitSquare>]) -> Self {
@@ -220,7 +140,7 @@ impl CubicCurveSamples {
             parts.push(SingleCubicCurveSamples::new(SingleCubicCurve {
                 p0: parts
                     .last()
-                    .map(|part| part.curve.directive.p1)
+                    .map(|part| part.curve().directive.p1)
                     .unwrap_or_default(),
                 directive,
             }));
@@ -240,21 +160,23 @@ impl CubicCurveSamples {
             .iter()
             .enumerate()
             .find(|(_, part)| {
-                if left < part.total_length {
+                let part_length = part.total_length();
+                if left < part_length {
                     true
                 } else {
-                    left -= part.total_length;
+                    left -= part_length;
                     false
                 }
             })
             .unwrap_or_else(|| {
                 let part = &self.parts.last().unwrap();
-                left = part.total_length;
+                left = part.total_length();
                 (self.parts.len() - 1, part)
             });
         let SingleCubicCurveLerp { q0, q2, r0, r1, m } = part.curve_to_lerp(left);
-        let p0 = part.curve.p0;
-        let p1 = part.curve.directive.p1;
+        let curve = part.curve();
+        let p0 = curve.p0;
+        let p1 = curve.directive.p1;
         self.parts[idx] = SingleCubicCurveSamples::new(SingleCubicCurve {
             p0,
             directive: PathDirectiveCubic {
@@ -278,7 +200,7 @@ impl CubicCurveSamples {
         self.parts
             .split_off(at)
             .into_iter()
-            .map(|part| part.curve.directive)
+            .map(|part| part.curve().directive.clone())
             .collect()
     }
 }
