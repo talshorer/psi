@@ -1,5 +1,8 @@
 import { BOARD_SVG_SCALE, insertSvgAsset } from "./svg-assets";
 import { board_layouts, renderTray } from "./tray";
+import type { LayoutId } from "./types";
+
+const importedLayouts = new Set<string>();
 
 function flashClass(button: HTMLButtonElement, klass: string): void {
     button.classList.add(klass);
@@ -20,6 +23,12 @@ export function registerClipboardImport(
     button.addEventListener("click", async () => {
         try {
             const clipboardText = await navigator.clipboard.readText();
+            if (importedLayouts.has(clipboardText)) {
+                flashClass(button, "already");
+                return;
+            }
+            importedLayouts.add(clipboardText);
+
             const svgMarkup = importSvg(clipboardText, BOARD_SVG_SCALE);
             const newId = crypto.randomUUID();
             insertSvgAsset(newId, svgMarkup);
