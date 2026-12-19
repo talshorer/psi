@@ -434,13 +434,16 @@ pub fn emit(
     let high = xform.dxform.edge_curve.highest() * 1.1;
     let viewbox0 = xform
         .dxform
-        .resolve_point(UnitSquarePoint::Raw(RawUnitSquarePoint::new(-high, -high)))
+        .resolve_point(UnitSquarePoint::Raw(RawUnitSquarePoint::new(
+            -high.get(),
+            -high.get(),
+        )))
         * xform.scale;
     let viewbox1 = xform
         .dxform
         .resolve_point(UnitSquarePoint::Raw(RawUnitSquarePoint::new(
-            1.0 + 2.0 * high,
-            1.0 + 2.0 * high,
+            1.0 + 2.0 * high.get(),
+            1.0 + 2.0 * high.get(),
         )))
         * xform.scale;
     writeln!(

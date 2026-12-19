@@ -1,4 +1,5 @@
 use either::Either;
+use euclid::Length;
 use psi_topology::layout::Boundary;
 
 use crate::{
@@ -15,7 +16,7 @@ pub const fn linear_boundary_position(boundary: Boundary) -> f64 {
 pub struct EdgeCurve<'a> {
     directives: [&'a [PathDirective<UnitSquare>]; Boundary::MAX.0 + 1],
     endpoints: [RawUnitSquarePoint; Boundary::MAX.0 + 2],
-    highest: f64,
+    highest: Length<f64, UnitSquare>,
 }
 
 pub(crate) struct EdgeCurveResolveSegment {
@@ -35,8 +36,11 @@ impl<'a> EdgeCurve<'a> {
             }
         }
 
-        const fn max(a: f64, b: f64) -> f64 {
-            if a > b { a } else { b }
+        const fn max(
+            a: Length<f64, UnitSquare>,
+            b: Length<f64, UnitSquare>,
+        ) -> Length<f64, UnitSquare> {
+            if a.0 > b.0 { a } else { b }
         }
 
         let endpoints = [
@@ -53,7 +57,7 @@ impl<'a> EdgeCurve<'a> {
         assert!(last.x == 1.0);
         assert!(last.y == 0.0);
 
-        let mut highest = 0.0;
+        let mut highest = Length::new(0.0);
         let mut i = 0;
         while i < directives.len() {
             let mut j = 0;
@@ -63,12 +67,12 @@ impl<'a> EdgeCurve<'a> {
                         panic!("Expected only midpoints in edge curve")
                     }
                     PathDirective::Linear(p1) => {
-                        highest = max(highest, p1.y);
+                        highest = max(highest, Length::new(p1.y));
                     }
                     PathDirective::Cubic(PathDirectiveCubic { c0, c1, p1 }) => {
-                        highest = max(highest, c0.y);
-                        highest = max(highest, c1.y);
-                        highest = max(highest, p1.y);
+                        highest = max(highest, Length::new(c0.y));
+                        highest = max(highest, Length::new(c1.y));
+                        highest = max(highest, Length::new(p1.y));
                     }
                 };
                 j += 1;
@@ -134,7 +138,7 @@ impl<'a> EdgeCurve<'a> {
         }
     }
 
-    pub(crate) const fn highest(&self) -> f64 {
+    pub(crate) const fn highest(&self) -> Length<f64, UnitSquare> {
         self.highest
     }
 }
