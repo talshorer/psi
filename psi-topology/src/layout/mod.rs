@@ -11,23 +11,19 @@ use enum_map::{Enum, EnumMap, enum_map};
 
 pub mod data;
 
-type LayoutDataBoundary<'a> = Cow<'a, [usize]>;
+type LayoutDataBoundary = Cow<'static, [usize]>;
 
 #[derive(Hash, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct LayoutData<'a> {
-    pub envelope: Cow<'a, [usize]>,
-    pub boundaries: (
-        LayoutDataBoundary<'a>,
-        LayoutDataBoundary<'a>,
-        LayoutDataBoundary<'a>,
-    ),
-    pub internal_adjacencies: Cow<'a, [(usize, usize)]>,
-    pub terrains: Cow<'a, [char]>,
-    pub coastals: Cow<'a, [usize]>,
+pub struct LayoutData {
+    pub envelope: Cow<'static, [usize]>,
+    pub boundaries: (LayoutDataBoundary, LayoutDataBoundary, LayoutDataBoundary),
+    pub internal_adjacencies: Cow<'static, [(usize, usize)]>,
+    pub terrains: Cow<'static, [char]>,
+    pub coastals: Cow<'static, [usize]>,
 }
 
 #[derive(Hash, PartialEq, Eq)]
-pub struct ValidatedLayoutData<'a>(&'a LayoutData<'a>);
+pub struct ValidatedLayoutData<'a>(&'a LayoutData);
 
 impl<'a> ValidatedLayoutData<'a> {
     pub const fn validate(data: &'a LayoutData) -> Option<Self> {

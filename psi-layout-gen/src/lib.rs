@@ -295,7 +295,7 @@ impl<'a> LayoutGenerator<'a> {
         result
     }
 
-    pub fn generate_layout(&mut self) -> LayoutData<'static> {
+    pub fn generate_layout(&mut self) -> LayoutData {
         let mut scatter = Scatter::default();
         let coastals = self.config.balance.coastal_count(&mut self.rng);
         scatter.push_edge(ScatterEdge::First, &self.boundaries(coastals), |v| {
