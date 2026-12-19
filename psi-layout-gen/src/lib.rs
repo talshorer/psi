@@ -1,7 +1,5 @@
-use std::rc::Rc;
-
 use psi_svg::{Segment, UnitSquarePoint, units::RawUnitSquarePoint};
-use psi_topology::layout::{Boundary, Layout, OwnedLayoutdata, ValidatedLayoutData};
+use psi_topology::layout::{Boundary, OwnedLayoutdata};
 use rand::{Rng as _, SeedableRng as _, seq::SliceRandom};
 use rand_chacha::ChaCha20Rng;
 
@@ -295,7 +293,7 @@ impl<'a> LayoutGenerator<'a> {
         result
     }
 
-    pub fn generate_layout(&mut self) -> Rc<Layout> {
+    pub fn generate_layout(&mut self) -> OwnedLayoutdata {
         let mut scatter = Scatter::default();
         let coastals = self.config.balance.coastal_count(&mut self.rng);
         scatter.push_edge(ScatterEdge::First, &self.boundaries(coastals), |v| {
@@ -332,31 +330,30 @@ impl<'a> LayoutGenerator<'a> {
 
         let terrains = self.config.balance.terrains(nr_lands, &mut self.rng);
 
-        ValidatedLayoutData::validate(
-            &OwnedLayoutdata {
-                envelope: self.envelope.clone(),
-                boundaries: (
-                    self.boundaries[0].clone(),
-                    self.boundaries[1].clone(),
-                    self.boundaries[2].clone(),
-                ),
-                internal_adjacencies: scatter
-                    .links
-                    .iter()
-                    .map(|(i, j)| (*i + 1, *j + 1))
-                    .collect(),
-                terrains,
-                coastals: (1..=coastals).collect(),
-            }
-            .data(),
-        )
-        .unwrap()
-        .layout()
+        OwnedLayoutdata {
+            envelope: self.envelope.clone(),
+            boundaries: (
+                self.boundaries[0].clone(),
+                self.boundaries[1].clone(),
+                self.boundaries[2].clone(),
+            ),
+            internal_adjacencies: scatter
+                .links
+                .iter()
+                .map(|(i, j)| (*i + 1, *j + 1))
+                .collect(),
+            terrains,
+            coastals: (1..=coastals).collect(),
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::error::Error;
+
+    use psi_topology::layout::ValidatedLayoutData;
+
     use super::*;
 
     const CONFIG: LayoutGeneratorConfig = LayoutGeneratorConfig {
@@ -404,12 +401,14 @@ mod tests {
     };
 
     #[test]
-    fn layout_generator() {
+    fn layout_generator() -> Result<(), Box<dyn Error>> {
         let mut seed_rng = Rng::new(0x900d_f00d_0bad_cafe);
         for _ in 0..1024 {
-            let mut generator = LayoutGenerator::new(seed_rng.next_u64(), &CONFIG);
-            // `generate_layout` already validates the layout.
-            let _: Rc<Layout> = generator.generate_layout();
+            let seed = seed_rng.next_u64();
+            let generated = LayoutGenerator::new(seed, &CONFIG).generate_layout();
+            ValidatedLayoutData::validate(&generated.data())
+                .ok_or_else(|| format!("Seed {seed} generated invalid layout"))?;
         }
+        Ok(())
     }
 }

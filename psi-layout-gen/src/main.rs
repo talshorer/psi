@@ -10,6 +10,7 @@ use psi_layout_gen::{
     LayoutGeneratorUnbalancedWeights, WeightedOption,
 };
 use psi_render::PsiRenderTextureConfig;
+use psi_topology::layout::ValidatedLayoutData;
 use rand::Rng as _;
 
 #[derive(Default, Clone, ValueEnum)]
@@ -44,7 +45,7 @@ fn texture(path: &Path, terrain: &str) -> Option<Vec<u8>> {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
-    let layout = LayoutGenerator::new(
+    let generated = LayoutGenerator::new(
         args.seed.unwrap_or_else(|| rand::rng().next_u64()),
         &LayoutGeneratorConfig {
             balance: if args.unbalanced {
@@ -164,9 +165,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
     )
     .generate_layout();
+    let data = generated.data();
+    let validated = ValidatedLayoutData::validate(&data).ok_or("Generated invalid layout")?;
 
     match args.out.unwrap_or_default() {
         OutputFormat::Svg => {
+            let layout = validated.layout();
             let textures = args
                 .textures
                 .as_ref()
