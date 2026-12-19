@@ -20,6 +20,7 @@ pub struct LayoutData {
     pub internal_adjacencies: Cow<'static, [(usize, usize)]>,
     pub terrains: Cow<'static, [char]>,
     pub coastals: Cow<'static, [usize]>,
+    pub setup_symbols: Cow<'static, [Cow<'static, [Cow<'static, str>]>]>,
 }
 
 #[derive(Hash, PartialEq, Eq)]
@@ -112,6 +113,34 @@ impl<'a> ValidatedLayoutData<'a> {
             }
         }
 
+        const fn validate_setup_symbols(
+            setup: &[Cow<'_, [Cow<'_, str>]>],
+            num_lands: usize,
+        ) -> bool {
+            let len = setup.len();
+            if len != num_lands {
+                return false;
+            }
+            let mut i = 0;
+            while i < len {
+                let slice = as_slice(&setup[i]);
+                let ilen = slice.len();
+                let mut j = 0;
+                while j < ilen {
+                    let s = match &slice[j] {
+                        Cow::Borrowed(b) => b,
+                        Cow::Owned(o) => o.as_str(),
+                    };
+                    if SetupSymbol::from_str(s).is_none() {
+                        return false;
+                    }
+                    j += 1;
+                }
+                i += 1;
+            }
+            true
+        }
+
         let terrains = as_slice(&data.terrains);
         let envelope = as_slice(&data.envelope);
         let boundaries = (
@@ -121,6 +150,7 @@ impl<'a> ValidatedLayoutData<'a> {
         );
         let internal_adjacencies = as_slice(&data.internal_adjacencies);
         let coastals = as_slice(&data.coastals);
+        let setup_symbols = as_slice(&data.setup_symbols);
         let num_lands = terrains.len();
 
         if validate_terrains(terrains)
@@ -130,6 +160,7 @@ impl<'a> ValidatedLayoutData<'a> {
             && validate_boundaries(boundaries.2)
             && validate_internal_adjacencies(internal_adjacencies, num_lands)
             && validate_coastals(coastals, num_lands)
+            && validate_setup_symbols(setup_symbols, num_lands)
         {
             Some(Self(data))
         } else {
@@ -158,6 +189,29 @@ impl Terrain {
             'M' => Some(Self::Mountain),
             'S' => Some(Self::Sands),
             'W' => Some(Self::Wetlands),
+            _ => None,
+        }
+    }
+}
+
+pub enum SetupSymbol {
+    Dahan,
+    Town,
+    City,
+    Blight,
+    Beasts,
+    Disease,
+}
+
+impl SetupSymbol {
+    const fn from_str(s: &str) -> Option<Self> {
+        match s.as_bytes() {
+            b"Dahan" => Some(Self::Dahan),
+            b"Town" => Some(Self::Town),
+            b"City" => Some(Self::City),
+            b"Blight" => Some(Self::Blight),
+            b"Beasts" => Some(Self::Beasts),
+            b"Disease" => Some(Self::Disease),
             _ => None,
         }
     }
@@ -379,6 +433,7 @@ pub struct Layout {
     pub edges: EnumMap<Edge, LayoutEdge>,
     pub terrains: HashMap<LandNum, Terrain>,
     pub internal_adjacencies: BTreeMap<LandNum, BTreeSet<LandNum>>,
+    pub setup: HashMap<LandNum, Vec<SetupSymbol>>,
 }
 
 impl Layout {
@@ -400,6 +455,7 @@ impl Layout {
             internal_adjacencies: internal_adjacencies_data,
             terrains,
             coastals,
+            setup_symbols: setup,
         } = data.0;
 
         let corner1 = 0;
@@ -443,6 +499,21 @@ impl Layout {
                 .chain(Some((LandNum(0), Terrain::Ocean)))
                 .collect(),
             internal_adjacencies,
+            setup: setup
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    (
+                        LandNum(i + 1),
+                        v.iter()
+                            .map(|s| {
+                                SetupSymbol::from_str(s)
+                                    .expect("Invalid setup symbol in validated data")
+                            })
+                            .collect(),
+                    )
+                })
+                .collect(),
         }
     }
 

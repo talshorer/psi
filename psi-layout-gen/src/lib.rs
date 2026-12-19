@@ -346,6 +346,7 @@ impl<'a> LayoutGenerator<'a> {
                 .collect(),
             terrains: Cow::Owned(terrains),
             coastals: Cow::Owned((1..=coastals).collect()),
+            setup_symbols: Cow::Owned((0..nr_lands).map(|_| Cow::Owned(Vec::new())).collect()), // TODO
         }
     }
 }

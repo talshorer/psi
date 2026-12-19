@@ -26,6 +26,20 @@ pub static A: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
     ]),
     terrains: Cow::Borrowed(&['M', 'W', 'J', 'S', 'W', 'M', 'S', 'J']),
     coastals: Cow::Borrowed(&[1, 2, 3]),
+    setup_symbols: Cow::Borrowed(&[
+        Cow::Borrowed(&[Cow::Borrowed("Beasts")]),
+        Cow::Borrowed(&[
+            Cow::Borrowed("City"),
+            Cow::Borrowed("Disease"),
+            Cow::Borrowed("Dahan"),
+        ]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Blight")]),
+        Cow::Borrowed(&[]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Town")]),
+    ]),
 })
 .unwrap();
 pub static B: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
@@ -53,6 +67,16 @@ pub static B: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
     ]),
     terrains: Cow::Borrowed(&['W', 'M', 'S', 'J', 'S', 'W', 'M', 'J']),
     coastals: Cow::Borrowed(&[1, 2, 3]),
+    setup_symbols: Cow::Borrowed(&[
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("City"), Cow::Borrowed("Disease")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Blight")]),
+        Cow::Borrowed(&[Cow::Borrowed("Beasts")]),
+        Cow::Borrowed(&[Cow::Borrowed("Town")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+    ]),
 })
 .unwrap();
 pub static C: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
@@ -80,6 +104,20 @@ pub static C: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
     ]),
     terrains: Cow::Borrowed(&['J', 'S', 'M', 'J', 'W', 'S', 'M', 'W']),
     coastals: Cow::Borrowed(&[1, 2, 3]),
+    setup_symbols: Cow::Borrowed(&[
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("City"), Cow::Borrowed("Disease")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Beasts")]),
+        Cow::Borrowed(&[
+            Cow::Borrowed("Dahan"),
+            Cow::Borrowed("Dahan"),
+            Cow::Borrowed("Blight"),
+        ]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Town")]),
+        Cow::Borrowed(&[]),
+    ]),
 })
 .unwrap();
 pub static D: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
@@ -107,6 +145,24 @@ pub static D: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
     ]),
     terrains: Cow::Borrowed(&['W', 'J', 'W', 'S', 'M', 'J', 'S', 'M']),
     coastals: Cow::Borrowed(&[1, 2, 3]),
+    setup_symbols: Cow::Borrowed(&[
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[
+            Cow::Borrowed("City"),
+            Cow::Borrowed("Disease"),
+            Cow::Borrowed("Dahan"),
+        ]),
+        Cow::Borrowed(&[Cow::Borrowed("Beasts")]),
+        Cow::Borrowed(&[]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Blight")]),
+        Cow::Borrowed(&[]),
+        Cow::Borrowed(&[
+            Cow::Borrowed("Town"),
+            Cow::Borrowed("Dahan"),
+            Cow::Borrowed("Dahan"),
+        ]),
+        Cow::Borrowed(&[]),
+    ]),
 })
 .unwrap();
 pub static E: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
@@ -134,6 +190,16 @@ pub static E: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
     ]),
     terrains: Cow::Borrowed(&['S', 'M', 'J', 'W', 'M', 'S', 'J', 'W']),
     coastals: Cow::Borrowed(&[1, 2, 3]),
+    setup_symbols: Cow::Borrowed(&[
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("City"), Cow::Borrowed("Disease")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Blight")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Beasts")]),
+        Cow::Borrowed(&[Cow::Borrowed("Town")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+    ]),
 })
 .unwrap();
 pub static F: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
@@ -161,6 +227,16 @@ pub static F: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
     ]),
     terrains: Cow::Borrowed(&['S', 'J', 'W', 'M', 'J', 'M', 'W', 'S']),
     coastals: Cow::Borrowed(&[1, 2, 3]),
+    setup_symbols: Cow::Borrowed(&[
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("City"), Cow::Borrowed("Disease")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Blight")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Beasts")]),
+        Cow::Borrowed(&[Cow::Borrowed("Town")]),
+    ]),
 })
 .unwrap();
 pub static G: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
@@ -188,6 +264,16 @@ pub static G: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
     ]),
     terrains: Cow::Borrowed(&['M', 'W', 'S', 'W', 'S', 'J', 'J', 'M']),
     coastals: Cow::Borrowed(&[1, 2, 3]),
+    setup_symbols: Cow::Borrowed(&[
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("City"), Cow::Borrowed("Disease")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Blight")]),
+        Cow::Borrowed(&[Cow::Borrowed("Beasts")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Town")]),
+    ]),
 })
 .unwrap();
 pub static H: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
@@ -216,5 +302,15 @@ pub static H: ValidatedLayoutData = ValidatedLayoutData::validate(&LayoutData {
     ]),
     terrains: Cow::Borrowed(&['J', 'S', 'M', 'M', 'J', 'W', 'W', 'S']),
     coastals: Cow::Borrowed(&[1, 2, 3]),
+    setup_symbols: Cow::Borrowed(&[
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("City"), Cow::Borrowed("Disease")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Beasts")]),
+        Cow::Borrowed(&[Cow::Borrowed("Blight")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+        Cow::Borrowed(&[Cow::Borrowed("Town")]),
+        Cow::Borrowed(&[Cow::Borrowed("Dahan"), Cow::Borrowed("Dahan")]),
+    ]),
 })
 .unwrap();
