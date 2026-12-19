@@ -12,7 +12,7 @@ type RenderSvg = (layout: LayoutId, scale: number) => string;
 
 const assets = new Map<LayoutId, SvgAsset>();
 
-function insertSvgAsset(layout: LayoutId, svgMarkup: string): SvgAsset {
+export function insertSvgAsset(layout: LayoutId, svgMarkup: string): SvgAsset {
     const sourceDoc = new DOMParser().parseFromString(svgMarkup, "image/svg+xml");
     const root = sourceDoc.documentElement as unknown as SVGSVGElement;
 

@@ -1,12 +1,12 @@
 import type { LayoutId } from "./types";
 import { BOARD_SVG_SCALE, getSvgAsset } from "./svg-assets";
 
-const BOARD_LAYOUTS: LayoutId[] = ["A", "B", "C", "D", "E", "F", "G", "H"];
+export var board_layouts: LayoutId[] = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
 const TRAY_SCALE = 60;
 
 export function renderTray(
-    renderSvg: (board: LayoutId, scale: number) => string,
+    renderSvg: ((board: LayoutId, scale: number) => string) | null,
 ): void {
     const tray = document.querySelector<HTMLDivElement>("#board-tray-items");
 
@@ -16,7 +16,7 @@ export function renderTray(
 
     tray.replaceChildren();
 
-    for (const layout of BOARD_LAYOUTS) {
+    for (const layout of board_layouts) {
         const card = document.createElement("div");
         card.classList.add("board-template");
         card.dataset.layout = layout;

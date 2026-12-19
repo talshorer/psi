@@ -1,4 +1,4 @@
-use psi_topology::layout::Layout;
+use psi_topology::layout::{Layout, OwnedLayoutdata, ValidatedLayoutData};
 use wasm_bindgen::{JsError, JsValue, prelude::wasm_bindgen};
 
 #[derive(serde::Deserialize)]
@@ -56,5 +56,21 @@ pub fn layout_svg(value: JsValue) -> Result<String, JsError> {
         LayoutId::H => &psi_topology::layout::data::H,
     }
     .layout();
+    render(&layout, scale)
+}
+
+#[derive(serde::Deserialize)]
+struct Json5SvgRequest {
+    json5: String,
+    scale: f64,
+}
+
+#[wasm_bindgen]
+pub fn json5_svg(value: JsValue) -> Result<String, JsError> {
+    let Json5SvgRequest { json5, scale } = serde_wasm_bindgen::from_value(value)?;
+    let parsed = json5::from_str::<OwnedLayoutdata>(&json5)?;
+    let layout = ValidatedLayoutData::validate(&parsed.data())
+        .ok_or(JsError::new("Invalid layout"))?
+        .layout();
     render(&layout, scale)
 }

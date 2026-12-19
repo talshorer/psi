@@ -44,13 +44,28 @@ header h1 {
     border-right: 1px solid #ccc;
     user-select: none;
     -webkit-user-select: none;
-
+    display: flex;
+    flex-direction: column;
 }
 
 #board-tray-items {
     display: grid;
     justify-items: center;
     gap: 16px;
+    flex: 1;
+    align-content: start;
+}
+
+#import-from-clipboard {
+    flex: 0 0 auto;
+    margin-top: 16px;
+    padding: 10px 8px;
+    cursor: pointer;
+}
+
+#import-from-clipboard.error {
+    outline: 2px solid red;
+    outline-offset: 2px;
 }
 
 #board-tray-items img {
