@@ -19,7 +19,7 @@ pub struct LayoutData<'a> {
     pub coastals: &'a [usize],
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize)]
 pub struct OwnedLayoutdata {
     pub envelope: Vec<usize>,
     pub boundaries: (Vec<usize>, Vec<usize>, Vec<usize>),

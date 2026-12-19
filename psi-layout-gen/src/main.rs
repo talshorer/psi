@@ -18,6 +18,7 @@ use rand::Rng as _;
 enum OutputFormat {
     #[default]
     Svg,
+    Json5,
 }
 
 #[derive(Parser)]
@@ -200,6 +201,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 args.linear,
             )?;
             print!("{}", svg);
+        }
+        OutputFormat::Json5 => {
+            let mut out = json5::to_string(&generated)?;
+            out.retain(|c| !c.is_whitespace());
+            println!("{out}");
         }
     }
 
