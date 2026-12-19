@@ -1,5 +1,7 @@
+use std::borrow::Cow;
+
 use psi_svg::{Segment, UnitSquarePoint, units::RawUnitSquarePoint};
-use psi_topology::layout::{Boundary, OwnedLayoutdata};
+use psi_topology::layout::{Boundary, LayoutData};
 use rand::{Rng as _, SeedableRng as _, seq::SliceRandom};
 use rand_chacha::ChaCha20Rng;
 
@@ -293,7 +295,7 @@ impl<'a> LayoutGenerator<'a> {
         result
     }
 
-    pub fn generate_layout(&mut self) -> OwnedLayoutdata {
+    pub fn generate_layout(&mut self) -> LayoutData<'static> {
         let mut scatter = Scatter::default();
         let coastals = self.config.balance.coastal_count(&mut self.rng);
         scatter.push_edge(ScatterEdge::First, &self.boundaries(coastals), |v| {
@@ -330,20 +332,20 @@ impl<'a> LayoutGenerator<'a> {
 
         let terrains = self.config.balance.terrains(nr_lands, &mut self.rng);
 
-        OwnedLayoutdata {
-            envelope: self.envelope.clone(),
+        LayoutData {
+            envelope: Cow::Owned(self.envelope.clone()),
             boundaries: (
-                self.boundaries[0].clone(),
-                self.boundaries[1].clone(),
-                self.boundaries[2].clone(),
+                Cow::Owned(self.boundaries[0].clone()),
+                Cow::Owned(self.boundaries[1].clone()),
+                Cow::Owned(self.boundaries[2].clone()),
             ),
             internal_adjacencies: scatter
                 .links
                 .iter()
                 .map(|(i, j)| (*i + 1, *j + 1))
                 .collect(),
-            terrains,
-            coastals: (1..=coastals).collect(),
+            terrains: Cow::Owned(terrains),
+            coastals: Cow::Owned((1..=coastals).collect()),
         }
     }
 }
@@ -406,7 +408,7 @@ mod tests {
         for _ in 0..1024 {
             let seed = seed_rng.next_u64();
             let generated = LayoutGenerator::new(seed, &CONFIG).generate_layout();
-            ValidatedLayoutData::validate(&generated.data())
+            ValidatedLayoutData::validate(&generated)
                 .ok_or_else(|| format!("Seed {seed} generated invalid layout"))?;
         }
         Ok(())

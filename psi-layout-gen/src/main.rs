@@ -46,7 +46,7 @@ fn texture(path: &Path, terrain: &str) -> Option<Vec<u8>> {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
-    let generated = LayoutGenerator::new(
+    let data = LayoutGenerator::new(
         args.seed.unwrap_or_else(|| rand::rng().next_u64()),
         &LayoutGeneratorConfig {
             balance: if args.unbalanced {
@@ -166,7 +166,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
     )
     .generate_layout();
-    let data = generated.data();
     let validated = ValidatedLayoutData::validate(&data).ok_or("Generated invalid layout")?;
 
     match args.out.unwrap_or_default() {
@@ -203,7 +202,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             print!("{}", svg);
         }
         OutputFormat::Json5 => {
-            let mut out = json5::to_string(&generated)?;
+            let mut out = json5::to_string(&data)?;
             out.retain(|c| !c.is_whitespace());
             println!("{out}");
         }

@@ -13,7 +13,7 @@ pub mod data;
 
 type LayoutDataBoundary<'a> = Cow<'a, [usize]>;
 
-#[derive(Hash, PartialEq, Eq)]
+#[derive(Hash, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct LayoutData<'a> {
     pub envelope: Cow<'a, [usize]>,
     pub boundaries: (
@@ -24,31 +24,6 @@ pub struct LayoutData<'a> {
     pub internal_adjacencies: Cow<'a, [(usize, usize)]>,
     pub terrains: Cow<'a, [char]>,
     pub coastals: Cow<'a, [usize]>,
-}
-
-#[derive(Debug, serde::Serialize, serde::Deserialize)]
-pub struct OwnedLayoutdata {
-    pub envelope: Vec<usize>,
-    pub boundaries: (Vec<usize>, Vec<usize>, Vec<usize>),
-    pub internal_adjacencies: Vec<(usize, usize)>,
-    pub terrains: Vec<char>,
-    pub coastals: Vec<usize>,
-}
-
-impl OwnedLayoutdata {
-    pub fn data(&self) -> LayoutData<'_> {
-        LayoutData {
-            envelope: Cow::Borrowed(&self.envelope),
-            boundaries: (
-                Cow::Borrowed(&self.boundaries.0),
-                Cow::Borrowed(&self.boundaries.1),
-                Cow::Borrowed(&self.boundaries.2),
-            ),
-            internal_adjacencies: Cow::Borrowed(&self.internal_adjacencies),
-            terrains: Cow::Borrowed(&self.terrains),
-            coastals: Cow::Borrowed(&self.coastals),
-        }
-    }
 }
 
 #[derive(Hash, PartialEq, Eq)]
