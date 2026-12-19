@@ -82,8 +82,10 @@ impl<'a> ValidatedLayoutData<'a> {
             let len = adjacencies.len();
             let mut i = 0;
             while i < len {
-                if !validate_land(adjacencies[i].0, num_lands)
-                    || !validate_land(adjacencies[i].1, num_lands)
+                let (land0, land1) = adjacencies[i];
+                if land0 == land1
+                    || !validate_land(land0, num_lands)
+                    || !validate_land(land1, num_lands)
                 {
                     return false;
                 }
