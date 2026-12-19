@@ -22,60 +22,61 @@ fn write_texture_defs(out: &mut impl Write, scale: PixelScale) -> std::fmt::Resu
     let scale = TEXTURE_SCALE.inverse() * scale;
     write_texture_pattern(
         out,
-        "jungle",
+        Terrain::Jungle,
         include_bytes!(concat!(env!("OUT_DIR"), "/jungle.png")),
         scale,
     )?;
     write_texture_pattern(
         out,
-        "mountain",
+        Terrain::Mountain,
         include_bytes!(concat!(env!("OUT_DIR"), "/mountain.png")),
         scale,
     )?;
     write_texture_pattern(
         out,
-        "sands",
+        Terrain::Sands,
         include_bytes!(concat!(env!("OUT_DIR"), "/sands.png")),
         scale,
     )?;
     write_texture_pattern(
         out,
-        "wetlands",
+        Terrain::Wetlands,
         include_bytes!(concat!(env!("OUT_DIR"), "/wetlands.png")),
         scale,
     )?;
     write_texture_pattern(
         out,
-        "ocean",
+        Terrain::Ocean,
         include_bytes!(concat!(env!("OUT_DIR"), "/ocean.png")),
         scale,
     )?;
     Ok(())
 }
 
-pub(crate) const fn fill(terrain: Terrain) -> &'static str {
+pub(crate) const fn terrain_url(terrain: Terrain) -> &'static str {
     match terrain {
-        Terrain::Jungle => "url(#texture-jungle)",
-        Terrain::Mountain => "url(#texture-mountain)",
-        Terrain::Sands => "url(#texture-sands)",
-        Terrain::Wetlands => "url(#texture-wetlands)",
-        Terrain::Ocean => "url(#texture-ocean)",
+        Terrain::Jungle => "texture-jungle",
+        Terrain::Mountain => "texture-mountain",
+        Terrain::Sands => "texture-sands",
+        Terrain::Wetlands => "texture-wetlands",
+        Terrain::Ocean => "texture-ocean",
     }
 }
 
 fn write_texture_pattern(
     out: &mut impl Write,
-    id: &str,
+    terrain: Terrain,
     png: &[u8],
     scale: Scale<f64, TexturePixel, Pixel>,
 ) -> std::fmt::Result {
     let (pixel_width, pixel_height) = png_dimensions(png);
     let width = f64::from(pixel_width) * scale.get();
     let height = f64::from(pixel_height) * scale.get();
+    let id = terrain_url(terrain);
     let data_uri = format!("data:image/png;base64,{}", STANDARD.encode(png));
     writeln!(
         out,
-        r#"  <pattern id="texture-{id}" patternUnits="userSpaceOnUse" x="0" y="0" width="{width}" height="{height}">\n"#
+        r#"  <pattern id="{id}" patternUnits="userSpaceOnUse" x="0" y="0" width="{width}" height="{height}">\n"#
     )?;
     writeln!(
         out,

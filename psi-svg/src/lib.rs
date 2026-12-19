@@ -479,8 +479,7 @@ pub fn emit(
     writeln!(out, r#"<g clip-path="url(#board)"/><g>"#)?;
 
     for (terrain, poly) in lands.0.values() {
-        let fill = assets::fill(*terrain);
-
+        let url = assets::terrain_url(*terrain);
         let mut path = String::new();
         let mut writer = PathWriter::new(xform, &mut path);
         let poly_path = poly_path(poly, &xform.dxform).collect::<Vec<_>>();
@@ -490,7 +489,7 @@ pub fn emit(
         }
         writeln!(
             out,
-            r#"<path d="{path}" fill="{fill}" stroke="black" stroke-width="1" />"#
+            r#"<path d="{path}" fill="url(#{url})" stroke="black" stroke-width="1" />"#
         )?;
     }
 
