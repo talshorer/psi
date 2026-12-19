@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use euclid::{Angle, Length, Rotation2D, Scale, Vector2D};
 use psi_svg::{
-    PolyLands, UnitSquarePoint,
+    PolyLands, Segment, UnitSquarePoint,
     poly::{Poly, PolyBuilder},
     units::{RawUnitSquarePoint, UnitSquare},
 };
@@ -114,17 +114,12 @@ impl CellData {
         &self,
         position: &HashMap<VertexKey, UnitSquarePoint>,
     ) -> Length<f64, InverseUnitSquareArea> {
-        let shoelace = self
-            .poly_vertices
-            .iter()
-            .zip(self.poly_vertices.iter().cycle().skip(1))
-            .map(|(v1, v2)| {
-                let p1 = position[v1].resolve();
-                let p2 = position[v2].resolve();
-                (p1.x * p2.y) - (p1.y * p2.x)
-            })
-            .sum::<f64>()
-            / 2.0;
+        let shoelace = psi_svg::shoelace_area(
+            self.poly_vertices
+                .iter()
+                .zip(self.poly_vertices.iter().cycle().skip(1))
+                .map(|(v1, v2)| Segment(position[v1], position[v2])),
+        );
         Length::new(1.0 / shoelace)
     }
 }

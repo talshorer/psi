@@ -279,6 +279,17 @@ impl Segment {
     }
 }
 
+pub fn shoelace_area(it: impl Iterator<Item = Segment>) -> f64 {
+    // https://en.wikipedia.org/wiki/Shoelace_formula#Trapezoid_formula
+    it.map(|Segment(v1, v2)| {
+        let p1 = v1.resolve();
+        let p2 = v2.resolve();
+        (p1.x * p2.y) - (p1.y * p2.x)
+    })
+    .sum::<f64>()
+        / 2.0
+}
+
 #[derive(Clone)]
 pub struct PathDirectiveCubic<U> {
     pub c0: Point2D<f64, U>,
