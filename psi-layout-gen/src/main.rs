@@ -4,13 +4,20 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use clap::Parser;
+use clap::{Parser, ValueEnum};
 use psi_layout_gen::{
     LayoutGenerator, LayoutGeneratorBalance, LayoutGeneratorBalancedWeights, LayoutGeneratorConfig,
     LayoutGeneratorUnbalancedWeights, WeightedOption,
 };
 use psi_render::PsiRenderTextureConfig;
 use rand::Rng as _;
+
+#[derive(Default, Clone, ValueEnum)]
+#[value(rename_all = "snake")]
+enum OutputFormat {
+    #[default]
+    Svg,
+}
 
 #[derive(Parser)]
 struct Args {
@@ -20,6 +27,9 @@ struct Args {
     #[arg(long, short)]
     /// Seed to use
     seed: Option<u64>,
+    #[arg(long, short)]
+    /// Output format
+    out: Option<OutputFormat>,
     #[arg(long, short)]
     /// Texture directory to use
     textures: Option<PathBuf>,
@@ -155,34 +165,39 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )
     .generate_layout();
 
-    let textures = args
-        .textures
-        .as_ref()
-        .map(|path| PsiRenderTextureConfig {
-            jungle: texture(path, "jungle.png").map(Cow::Owned),
-            mountain: texture(path, "mountain.png").map(Cow::Owned),
-            sands: texture(path, "sands.png").map(Cow::Owned),
-            wetlands: texture(path, "wetlands.png").map(Cow::Owned),
-            ocean: texture(path, "ocean.png").map(Cow::Owned),
-        })
-        .unwrap_or_default();
+    match args.out.unwrap_or_default() {
+        OutputFormat::Svg => {
+            let textures = args
+                .textures
+                .as_ref()
+                .map(|path| PsiRenderTextureConfig {
+                    jungle: texture(path, "jungle.png").map(Cow::Owned),
+                    mountain: texture(path, "mountain.png").map(Cow::Owned),
+                    sands: texture(path, "sands.png").map(Cow::Owned),
+                    wetlands: texture(path, "wetlands.png").map(Cow::Owned),
+                    ocean: texture(path, "ocean.png").map(Cow::Owned),
+                })
+                .unwrap_or_default();
 
-    let svg = psi_render::from_layout(
-        &layout,
-        700.0,
-        std::f64::consts::FRAC_PI_3,
-        &psi_render::PsiRenderAlgo::ForceOnly(
-            std::env::var("PLG_CONFIG")
-                .ok()
-                .map(fs::read_to_string)
-                .transpose()?
-                .map(|data| json5::from_str(&data))
-                .transpose()?
-                .unwrap_or_default(),
-        ),
-        textures,
-        args.linear,
-    )?;
-    print!("{}", svg);
+            let svg = psi_render::from_layout(
+                &layout,
+                700.0,
+                std::f64::consts::FRAC_PI_3,
+                &psi_render::PsiRenderAlgo::ForceOnly(
+                    std::env::var("PLG_CONFIG")
+                        .ok()
+                        .map(fs::read_to_string)
+                        .transpose()?
+                        .map(|data| json5::from_str(&data))
+                        .transpose()?
+                        .unwrap_or_default(),
+                ),
+                textures,
+                args.linear,
+            )?;
+            print!("{}", svg);
+        }
+    }
+
     Ok(())
 }
