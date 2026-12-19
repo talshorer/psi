@@ -1,4 +1,4 @@
-use std::{borrow::Cow, fmt::Write, io::Cursor};
+use std::{fmt::Write, io::Cursor};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use euclid::Scale;
@@ -13,24 +13,39 @@ struct TexturePixel;
 
 const TEXTURE_SCALE: Scale<f64, Directive, TexturePixel> = Scale::new(700.0);
 
-pub struct LandTextureBlobs<'a> {
-    pub jungle: Cow<'a, [u8]>,
-    pub mountain: Cow<'a, [u8]>,
-    pub sands: Cow<'a, [u8]>,
-    pub wetlands: Cow<'a, [u8]>,
-    pub ocean: Cow<'a, [u8]>,
-}
-
-impl<'a> LandTextureBlobs<'a> {
-    pub(crate) fn write_defs(&self, out: &mut impl Write, scale: PixelScale) -> std::fmt::Result {
-        let scale = TEXTURE_SCALE.inverse() * scale;
-        write_texture_pattern(out, "jungle", self.jungle.as_ref(), scale)?;
-        write_texture_pattern(out, "mountain", self.mountain.as_ref(), scale)?;
-        write_texture_pattern(out, "sands", self.sands.as_ref(), scale)?;
-        write_texture_pattern(out, "wetlands", self.wetlands.as_ref(), scale)?;
-        write_texture_pattern(out, "ocean", self.ocean.as_ref(), scale)?;
-        Ok(())
-    }
+pub(crate) fn write_defs(out: &mut impl Write, scale: PixelScale) -> std::fmt::Result {
+    let scale = TEXTURE_SCALE.inverse() * scale;
+    write_texture_pattern(
+        out,
+        "jungle",
+        include_bytes!(concat!(env!("OUT_DIR"), "/jungle.png")),
+        scale,
+    )?;
+    write_texture_pattern(
+        out,
+        "mountain",
+        include_bytes!(concat!(env!("OUT_DIR"), "/mountain.png")),
+        scale,
+    )?;
+    write_texture_pattern(
+        out,
+        "sands",
+        include_bytes!(concat!(env!("OUT_DIR"), "/sands.png")),
+        scale,
+    )?;
+    write_texture_pattern(
+        out,
+        "wetlands",
+        include_bytes!(concat!(env!("OUT_DIR"), "/wetlands.png")),
+        scale,
+    )?;
+    write_texture_pattern(
+        out,
+        "ocean",
+        include_bytes!(concat!(env!("OUT_DIR"), "/ocean.png")),
+        scale,
+    )?;
+    Ok(())
 }
 
 pub(crate) const fn fill(terrain: Terrain) -> &'static str {

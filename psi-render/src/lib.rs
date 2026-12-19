@@ -8,7 +8,6 @@ use psi_topology::layout::{Corner, LandNum, Layout, Terrain};
 mod edge;
 mod for_seg_vor;
 mod force_only;
-mod texture;
 
 fn ocean(xform: &PixelTransform) -> Poly {
     let mut poly = PolyBuilder::default();
@@ -62,7 +61,7 @@ pub fn from_layout(
         .0
         .insert(LandNum(0), (Terrain::Ocean, ocean(&xform)));
     let mut out = String::new();
-    psi_svg::emit(&mut out, poly_lands, &xform, &texture::BLOBS)?;
+    psi_svg::emit(&mut out, poly_lands, &xform)?;
     Ok(out)
 }
 

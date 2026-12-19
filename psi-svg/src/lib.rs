@@ -11,7 +11,6 @@ use crate::{
     edge::{EdgeCurve, EdgeCurveResolveSegment},
     poly::Poly,
     sample::{CubicCurve, CubicCurveSamples},
-    texture::LandTextureBlobs,
     units::{
         Directive, DirectivePoint, Pixel, RawDirectiveTransform, RawUnitSquarePoint, UnitSquare,
     },
@@ -429,7 +428,6 @@ pub fn emit(
     out: &mut impl Write,
     lands: PolyLands,
     xform: &PixelTransform,
-    textures: &LandTextureBlobs<'_>,
 ) -> Result<(), EmitSvgError> {
     // TODO dig deeper to why `.highest()` cuts it a bit short.
     //      ideally `.highest()` would be fixed and `* 1.1` would not be needed here.
@@ -461,7 +459,7 @@ pub fn emit(
     )?;
 
     writeln!(out, r"<defs>")?;
-    textures.write_defs(out, xform.scale)?;
+    texture::write_defs(out, xform.scale)?;
     writeln!(out, "</defs>")?;
 
     writeln!(out, r#"<g clip-path="url(#board)"/><g>"#)?;
