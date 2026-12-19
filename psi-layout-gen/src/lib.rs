@@ -409,7 +409,7 @@ mod tests {
         for _ in 0..1024 {
             let mut generator = LayoutGenerator::new(seed_rng.next_u64(), &CONFIG);
             // `generate_layout` already validates the layout.
-            generator.generate_layout();
+            let _: Rc<Layout> = generator.generate_layout();
         }
     }
 }
