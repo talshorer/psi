@@ -9,11 +9,16 @@ use crate::{
     units::{Directive, Pixel},
 };
 
+pub(crate) fn write_defs(out: &mut impl Write, scale: PixelScale) -> std::fmt::Result {
+    write_texture_defs(out, scale)?;
+    Ok(())
+}
+
 struct TexturePixel;
 
 const TEXTURE_SCALE: Scale<f64, Directive, TexturePixel> = Scale::new(700.0);
 
-pub(crate) fn write_defs(out: &mut impl Write, scale: PixelScale) -> std::fmt::Result {
+fn write_texture_defs(out: &mut impl Write, scale: PixelScale) -> std::fmt::Result {
     let scale = TEXTURE_SCALE.inverse() * scale;
     write_texture_pattern(
         out,
