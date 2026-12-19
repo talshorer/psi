@@ -9,6 +9,9 @@ homepage.workspace = true
 description.workspace = true
 readme.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 base64.workspace = true
 either.workspace = true
@@ -18,6 +21,3 @@ png.workspace = true
 thiserror.workspace = true
 
 psi-topology = { path = "../psi-topology" }
-
-[lints]
-workspace = true
