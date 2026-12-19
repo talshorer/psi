@@ -1,15 +1,10 @@
-use std::{
-    borrow::Cow,
-    fs,
-    path::{Path, PathBuf},
-};
+use std::fs;
 
 use clap::{Parser, ValueEnum};
 use psi_layout_gen::{
     LayoutGenerator, LayoutGeneratorBalance, LayoutGeneratorBalancedWeights, LayoutGeneratorConfig,
     LayoutGeneratorUnbalancedWeights, WeightedOption,
 };
-use psi_render::PsiRenderTextureConfig;
 use psi_topology::layout::ValidatedLayoutData;
 use rand::Rng as _;
 
@@ -33,15 +28,8 @@ struct Args {
     /// Output format
     out: Option<OutputFormat>,
     #[arg(long, short)]
-    /// Texture directory to use
-    textures: Option<PathBuf>,
-    #[arg(long, short)]
     /// Use linear edges. Cubic edges are used when omitted.
     linear: bool,
-}
-
-fn texture(path: &Path, terrain: &str) -> Option<Vec<u8>> {
-    std::fs::read(path.join(terrain)).ok()
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -171,17 +159,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     match args.out.unwrap_or_default() {
         OutputFormat::Svg => {
             let layout = validated.layout();
-            let textures = args
-                .textures
-                .as_ref()
-                .map(|path| PsiRenderTextureConfig {
-                    jungle: texture(path, "jungle.png").map(Cow::Owned),
-                    mountain: texture(path, "mountain.png").map(Cow::Owned),
-                    sands: texture(path, "sands.png").map(Cow::Owned),
-                    wetlands: texture(path, "wetlands.png").map(Cow::Owned),
-                    ocean: texture(path, "ocean.png").map(Cow::Owned),
-                })
-                .unwrap_or_default();
 
             let svg = psi_render::from_layout(
                 &layout,
@@ -196,7 +173,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .transpose()?
                         .unwrap_or_default(),
                 ),
-                textures,
                 args.linear,
             )?;
             print!("{}", svg);

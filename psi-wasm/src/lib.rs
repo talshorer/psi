@@ -36,7 +36,6 @@ fn render(layout: &Layout, scale: f64) -> Result<String, JsError> {
         scale,
         std::f64::consts::FRAC_PI_3,
         &psi_render::PsiRenderAlgo::ForceOnly(Default::default()),
-        Default::default(),
         false,
     )
     .map_err(Into::into)

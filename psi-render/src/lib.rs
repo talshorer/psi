@@ -10,8 +10,6 @@ mod for_seg_vor;
 mod force_only;
 mod texture;
 
-pub use texture::PsiRenderTextureConfig;
-
 fn ocean(xform: &PixelTransform) -> Poly {
     let mut poly = PolyBuilder::default();
     poly.push(UnitSquarePoint::Corner(Corner::Clock1));
@@ -48,7 +46,6 @@ pub fn from_layout(
     scale: f64,
     theta: f64,
     algo: &PsiRenderAlgo,
-    textures: PsiRenderTextureConfig<'_>,
     linear: bool,
 ) -> Result<String, PsiRenderError> {
     let edge_curve = if linear {
@@ -65,7 +62,7 @@ pub fn from_layout(
         .0
         .insert(LandNum(0), (Terrain::Ocean, ocean(&xform)));
     let mut out = String::new();
-    psi_svg::emit(&mut out, poly_lands, &xform, &textures.blobs())?;
+    psi_svg::emit(&mut out, poly_lands, &xform, &texture::BLOBS)?;
     Ok(out)
 }
 
@@ -105,17 +102,7 @@ mod tests {
             psi_topology::layout::data::G.layout(),
             psi_topology::layout::data::H.layout(),
         ] {
-            let factory = || {
-                from_layout(
-                    &layout,
-                    SCALE,
-                    THETA,
-                    &algo,
-                    PsiRenderTextureConfig::default(),
-                    true,
-                )
-                .unwrap()
-            };
+            let factory = || from_layout(&layout, SCALE, THETA, &algo, true).unwrap();
             let svg = factory();
             assert!(outputs.insert(svg.clone()));
             for _ in 0..2 {
