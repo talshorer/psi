@@ -35,8 +35,8 @@ struct Args {
     #[arg(long, short)]
     /// Texture directory to use
     textures: Option<PathBuf>,
-    /// Use linear edges. Cubic edges are used when omitted.
     #[arg(long, short)]
+    /// Use linear edges. Cubic edges are used when omitted.
     linear: bool,
 }
 
