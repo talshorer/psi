@@ -1,4 +1,5 @@
 use std::{
+    borrow::Cow,
     collections::{BTreeMap, BTreeSet, HashMap},
     iter::Peekable,
     rc::Rc,
@@ -10,13 +11,19 @@ use enum_map::{Enum, EnumMap, enum_map};
 
 pub mod data;
 
+type LayoutDataBoundary<'a> = Cow<'a, [usize]>;
+
 #[derive(Hash, PartialEq, Eq)]
 pub struct LayoutData<'a> {
-    pub envelope: &'a [usize],
-    pub boundaries: (&'a [usize], &'a [usize], &'a [usize]),
-    pub internal_adjacencies: &'a [(usize, usize)],
-    pub terrains: &'a [char],
-    pub coastals: &'a [usize],
+    pub envelope: Cow<'a, [usize]>,
+    pub boundaries: (
+        LayoutDataBoundary<'a>,
+        LayoutDataBoundary<'a>,
+        LayoutDataBoundary<'a>,
+    ),
+    pub internal_adjacencies: Cow<'a, [(usize, usize)]>,
+    pub terrains: Cow<'a, [char]>,
+    pub coastals: Cow<'a, [usize]>,
 }
 
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
@@ -31,11 +38,15 @@ pub struct OwnedLayoutdata {
 impl OwnedLayoutdata {
     pub fn data(&self) -> LayoutData<'_> {
         LayoutData {
-            envelope: &self.envelope,
-            boundaries: (&self.boundaries.0, &self.boundaries.1, &self.boundaries.2),
-            internal_adjacencies: &self.internal_adjacencies,
-            terrains: &self.terrains,
-            coastals: &self.coastals,
+            envelope: Cow::Borrowed(&self.envelope),
+            boundaries: (
+                Cow::Borrowed(&self.boundaries.0),
+                Cow::Borrowed(&self.boundaries.1),
+                Cow::Borrowed(&self.boundaries.2),
+            ),
+            internal_adjacencies: Cow::Borrowed(&self.internal_adjacencies),
+            terrains: Cow::Borrowed(&self.terrains),
+            coastals: Cow::Borrowed(&self.coastals),
         }
     }
 }
@@ -118,15 +129,34 @@ impl<'a> ValidatedLayoutData<'a> {
             true
         }
 
-        let num_lands = data.terrains.len();
+        const fn as_slice<'a, T>(cow: &'a Cow<'a, [T]>) -> &'a [T]
+        where
+            [T]: ToOwned<Owned = Vec<T>>,
+        {
+            match cow {
+                Cow::Borrowed(b) => b,
+                Cow::Owned(o) => o.as_slice(),
+            }
+        }
 
-        if validate_terrains(data.terrains)
-            && validate_envelope(data.envelope, &data.boundaries, num_lands)
-            && validate_boundaries(data.boundaries.0)
-            && validate_boundaries(data.boundaries.1)
-            && validate_boundaries(data.boundaries.2)
-            && validate_internal_adjacencies(data.internal_adjacencies, num_lands)
-            && validate_coastals(data.coastals, num_lands)
+        let terrains = as_slice(&data.terrains);
+        let envelope = as_slice(&data.envelope);
+        let boundaries = (
+            as_slice(&data.boundaries.0),
+            as_slice(&data.boundaries.1),
+            as_slice(&data.boundaries.2),
+        );
+        let internal_adjacencies = as_slice(&data.internal_adjacencies);
+        let coastals = as_slice(&data.coastals);
+        let num_lands = terrains.len();
+
+        if validate_terrains(terrains)
+            && validate_envelope(envelope, &boundaries, num_lands)
+            && validate_boundaries(boundaries.0)
+            && validate_boundaries(boundaries.1)
+            && validate_boundaries(boundaries.2)
+            && validate_internal_adjacencies(internal_adjacencies, num_lands)
+            && validate_coastals(coastals, num_lands)
         {
             Some(Self(data))
         } else {
@@ -423,9 +453,9 @@ impl Layout {
 
         Self {
             edges: enum_map! {
-                Edge::Clock3 => LayoutEdge::new(envelope, boundaries.0, corner1, corner5),
-                Edge::Clock6 => LayoutEdge::new(envelope, boundaries.1, corner5, corner7),
-                Edge::Clock9 => LayoutEdge::new(envelope, boundaries.2, corner7, corner11),
+                Edge::Clock3 => LayoutEdge::new(envelope, &boundaries.0, corner1, corner5),
+                Edge::Clock6 => LayoutEdge::new(envelope, &boundaries.1, corner5, corner7),
+                Edge::Clock9 => LayoutEdge::new(envelope, &boundaries.2, corner7, corner11),
             },
             terrains: terrains
                 .iter()
