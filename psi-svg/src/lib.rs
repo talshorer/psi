@@ -16,10 +16,10 @@ use crate::{
     },
 };
 
+pub mod assets;
 pub mod edge;
 pub mod poly;
 pub mod sample;
-pub mod texture;
 pub mod units;
 
 type PixelScale = Scale<f64, Directive, Pixel>;
@@ -473,13 +473,13 @@ pub fn emit(
     )?;
 
     writeln!(out, r"<defs>")?;
-    texture::write_defs(out, xform.scale)?;
+    assets::write_defs(out, xform.scale)?;
     writeln!(out, "</defs>")?;
 
     writeln!(out, r#"<g clip-path="url(#board)"/><g>"#)?;
 
     for (terrain, poly) in lands.0.values() {
-        let fill = texture::fill(*terrain);
+        let fill = assets::fill(*terrain);
 
         let mut path = String::new();
         let mut writer = PathWriter::new(xform, &mut path);
