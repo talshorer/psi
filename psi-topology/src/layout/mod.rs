@@ -194,6 +194,7 @@ impl Terrain {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
 pub enum SetupSymbol {
     Dahan,
     Town,
@@ -513,6 +514,7 @@ impl Layout {
                             .collect(),
                     )
                 })
+                .chain(Some((LandNum(0), Vec::new())))
                 .collect(),
         }
     }

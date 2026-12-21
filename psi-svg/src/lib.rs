@@ -3,7 +3,9 @@ use std::{collections::BTreeMap, fmt::Write, sync::LazyLock};
 use either::Either;
 use enum_map::{EnumMap, enum_map};
 use euclid::{Angle, Point2D, Scale, Transform2D, Vector2D};
-use psi_topology::layout::{Boundary, CLOCKWISE, COUNTER_CLOCKWISE, Corner, Edge, LandNum, Layout};
+use psi_topology::layout::{
+    Boundary, CLOCKWISE, COUNTER_CLOCKWISE, Corner, Edge, LandNum, Layout, SetupSymbol,
+};
 
 use crate::{
     edge::{EdgeCurve, EdgeCurveResolveSegment},
@@ -186,6 +188,10 @@ impl<'a> PixelTransform<'a> {
 
     fn transform_directive(&self, point: DirectivePoint) -> Point2D<f64, Pixel> {
         self.directive_to_pixel.transform_point(point)
+    }
+
+    fn transform_directive_vector(&self, vector: Vector2D<f64, Directive>) -> Vector2D<f64, Pixel> {
+        self.directive_to_pixel.transform_vector(vector)
     }
 
     pub const fn sin(&self) -> f64 {
@@ -425,6 +431,66 @@ fn check_poly_edge_intersection(
     Ok(())
 }
 
+fn emit_setup_symbols(
+    out: &mut impl Write,
+    setup: &[SetupSymbol],
+    poly: &Poly,
+    xform: &PixelTransform<'_>,
+) -> std::fmt::Result {
+    let (seg, p0, p1) = poly
+        .iter()
+        .map(|seg| {
+            (
+                seg,
+                xform.dxform.resolve_point(seg.0),
+                xform.dxform.resolve_point(seg.1),
+            )
+        })
+        .min_by(|(_, a_p0, a_p1), (_, b_p0, b_p1)| (a_p0.y + a_p1.y).total_cmp(&(b_p0.y + b_p1.y)))
+        .expect("Poly path must have at least one segment");
+    let (seg, p0) = if p0.x < p1.x {
+        (*seg, p0)
+    } else {
+        (Segment(seg.1, seg.0), p1)
+    };
+    let p1 = match xform
+        .dxform
+        .resolve_segment(seg)
+        .next()
+        .expect("Resolved segment must have at least one directive")
+    {
+        PathDirective::Start(_) | PathDirective::End => {
+            panic!("Expected only midpoints in resolved segment")
+        }
+        PathDirective::Linear(p1) => p1,
+        PathDirective::Cubic(PathDirectiveCubic { c0, c1: _, p1: _ }) => c0,
+    };
+
+    let diff = p1 - p0;
+    let direction = diff.normalize();
+    let rotate_in = Vector2D::<f64, Directive>::new(-direction.y, direction.x);
+
+    let rotate_degrees = -direction.angle_from_x_axis().to_degrees();
+    let dim = (assets::SETUP_SYMBOL_SCALE * xform.scale).get();
+    let mut cursor = xform.transform_directive(p0)
+        + xform.transform_directive_vector(direction / 40.0)
+        + xform.transform_directive_vector(rotate_in / 50.0)
+        - Vector2D::new(0.0, dim);
+    let step = xform.transform_directive_vector(direction * assets::SETUP_SYMBOL_SCALE.get());
+    for symbol in setup {
+        let url = assets::setup_symbol_url(*symbol);
+        let Point2D { x, y, .. } = cursor;
+        let Point2D { x: cx, y: cy, .. } = cursor + Vector2D::new(dim / 2.0, dim / 2.0);
+        writeln!(
+            out,
+            r##"<use href="#{url}" x="{x}" y="{y}" transform="rotate({rotate_degrees} {cx} {cy})"/>"##
+        )?;
+        // cursor += direction.cast_unit() * dim;
+        cursor += step;
+    }
+    Ok(())
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum EmitSvgError {
     #[error("Fmt({0})")]
@@ -491,6 +557,11 @@ pub fn emit(
             out,
             r#"<path d="{path}" fill="url(#{url})" stroke="black" stroke-width="1" />"#
         )?;
+    }
+
+    for (land, poly) in lands.0.iter() {
+        let setup = &layout.setup[land];
+        emit_setup_symbols(out, setup, poly, xform)?;
     }
 
     writeln!(out, "</g>")?;

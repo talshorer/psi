@@ -1,8 +1,8 @@
 use std::{fmt::Write, io::Cursor};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use euclid::Scale;
-use psi_topology::layout::Terrain;
+use euclid::{Length, Scale};
+use psi_topology::layout::{SetupSymbol, Terrain};
 
 use crate::{
     PixelScale,
@@ -11,6 +11,7 @@ use crate::{
 
 pub(crate) fn write_defs(out: &mut impl Write, scale: PixelScale) -> std::fmt::Result {
     write_texture_defs(out, scale)?;
+    write_setup_symbol_defs(out, scale)?;
     Ok(())
 }
 
@@ -83,6 +84,77 @@ fn write_texture_pattern(
         r#"    <image x="0" y="0" width="{width}" height="{height}" href="{data_uri}" />\n"#
     )?;
     writeln!(out, "  </pattern>")
+}
+
+pub(crate) const SETUP_SYMBOL_SCALE: Length<f64, Directive> = Length::new(1.0 / 20.0);
+
+fn write_setup_symbol_defs(out: &mut impl Write, scale: PixelScale) -> std::fmt::Result {
+    let length = SETUP_SYMBOL_SCALE * scale;
+    write_setup_symbol_def(
+        out,
+        SetupSymbol::Dahan,
+        include_bytes!("../assets/setup-symbols/dahan.png"),
+        length,
+    )?;
+    write_setup_symbol_def(
+        out,
+        SetupSymbol::Town,
+        include_bytes!("../assets/setup-symbols/town.png"),
+        length,
+    )?;
+    write_setup_symbol_def(
+        out,
+        SetupSymbol::City,
+        include_bytes!("../assets/setup-symbols/city.png"),
+        length,
+    )?;
+    write_setup_symbol_def(
+        out,
+        SetupSymbol::Blight,
+        include_bytes!("../assets/setup-symbols/blight.png"),
+        length,
+    )?;
+    write_setup_symbol_def(
+        out,
+        SetupSymbol::Beasts,
+        include_bytes!("../assets/setup-symbols/beasts.png"),
+        length,
+    )?;
+    write_setup_symbol_def(
+        out,
+        SetupSymbol::Disease,
+        include_bytes!("../assets/setup-symbols/disease.png"),
+        length,
+    )?;
+    Ok(())
+}
+
+pub(crate) const fn setup_symbol_url(symbol: SetupSymbol) -> &'static str {
+    match symbol {
+        SetupSymbol::Dahan => "setup-dahan",
+        SetupSymbol::Town => "setup-town",
+        SetupSymbol::City => "setup-city",
+        SetupSymbol::Blight => "setup-blight",
+        SetupSymbol::Beasts => "setup-beasts",
+        SetupSymbol::Disease => "setup-disease",
+    }
+}
+
+fn write_setup_symbol_def(
+    out: &mut impl Write,
+    symbol: SetupSymbol,
+    png: &[u8],
+    length: Length<f64, Pixel>,
+) -> std::fmt::Result {
+    let width = length.get();
+    let height = length.get();
+    let id = setup_symbol_url(symbol);
+    let data_uri = format!("data:image/png;base64,{}", STANDARD.encode(png));
+    writeln!(
+        out,
+        r#"  <image id="{id}" href="{data_uri}" width="{width}" height="{height}"/>"#
+    )?;
+    Ok(())
 }
 
 fn png_dimensions(png: &[u8]) -> (u32, u32) {
