@@ -27,9 +27,10 @@ export function registerClipboardImport(
                 flashClass(button, "already");
                 return;
             }
-            importedLayouts.add(clipboardText);
 
             const svgMarkup = importSvg(clipboardText, BOARD_SVG_SCALE);
+            importedLayouts.add(clipboardText);
+
             const newId = crypto.randomUUID();
             insertSvgAsset(newId, svgMarkup);
             board_layouts.push(newId);
