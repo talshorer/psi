@@ -241,7 +241,6 @@ impl Default for ForceOnlyConfig {
 }
 
 struct Graph<'a> {
-    layout: &'a Layout,
     counterclockwise: Rotation2D<f64, UnitSquare, UnitSquare>,
     vertices: BTreeMap<VertexKey, VertexData>,
     cells: BTreeMap<LandNum, CellData>,
@@ -399,13 +398,12 @@ impl<'a> Graph<'a> {
         }
     }
 
-    fn polys(&self) -> Result<BTreeMap<LandNum, (Terrain, Poly)>, PhysicsSimulationBreakage> {
+    fn polys(&self) -> Result<BTreeMap<LandNum, Poly>, PhysicsSimulationBreakage> {
         let mut polys = BTreeMap::new();
         for (v, p) in &self.position {
             assert!(p.within_unit_square(), "{v:?} {p:?}",)
         }
         for (land, data) in &self.cells {
-            let terrain = self.layout.terrains[land];
             let mut poly = PolyBuilder::default();
             for vertex in data.poly_vertices.iter() {
                 poly.push(self.position[vertex]);
@@ -413,7 +411,7 @@ impl<'a> Graph<'a> {
             if poly.has_crosses() {
                 return Err(PhysicsSimulationBreakage);
             }
-            polys.insert(*land, (terrain, poly.poly()));
+            polys.insert(*land, poly.poly());
         }
         Ok(polys)
     }
@@ -665,7 +663,6 @@ impl<'a> GraphBuilder<'a> {
             }
         }
         Ok(Graph {
-            layout: self.layout,
             counterclockwise: Rotation2D::new(Angle::frac_pi_2()),
             vertices: self
                 .vertices

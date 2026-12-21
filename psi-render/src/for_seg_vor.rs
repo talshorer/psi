@@ -384,7 +384,7 @@ impl<'a> VoronoiPost<'a> {
         }
     }
 
-    fn polys(mut self) -> BTreeMap<LandNum, (Terrain, Poly)> {
+    fn polys(mut self) -> BTreeMap<LandNum, Poly> {
         for cell in self.diagram.cells().iter() {
             self.cell(cell)
         }
@@ -410,8 +410,7 @@ impl<'a> VoronoiPost<'a> {
                 }
                 assert_eq!(next, first_key.0);
                 let poly = poly.poly();
-                let terrain = self.lands.data[land].terrain;
-                (*land, (terrain, poly))
+                (*land, poly)
             })
             .collect()
     }

@@ -3,7 +3,7 @@ use psi_svg::{
     poly::{Poly, PolyBuilder},
     units::RawUnitSquarePoint,
 };
-use psi_topology::layout::{Corner, LandNum, Layout, Terrain};
+use psi_topology::layout::{Corner, LandNum, Layout};
 
 mod edge;
 mod for_seg_vor;
@@ -57,11 +57,9 @@ pub fn from_layout(
         PsiRenderAlgo::ForSegVor => for_seg_vor::for_seg_vor(layout)?,
         PsiRenderAlgo::ForceOnly(config) => force_only::force_only(layout, config)?,
     };
-    poly_lands
-        .0
-        .insert(LandNum(0), (Terrain::Ocean, ocean(&xform)));
+    poly_lands.0.insert(LandNum(0), ocean(&xform));
     let mut out = String::new();
-    psi_svg::emit(&mut out, poly_lands, &xform)?;
+    psi_svg::emit(&mut out, layout, poly_lands, &xform)?;
     Ok(out)
 }
 

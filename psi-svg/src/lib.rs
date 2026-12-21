@@ -3,9 +3,7 @@ use std::{collections::BTreeMap, fmt::Write, sync::LazyLock};
 use either::Either;
 use enum_map::{EnumMap, enum_map};
 use euclid::{Angle, Point2D, Scale, Transform2D, Vector2D};
-use psi_topology::layout::{
-    Boundary, CLOCKWISE, COUNTER_CLOCKWISE, Corner, Edge, LandNum, Terrain,
-};
+use psi_topology::layout::{Boundary, CLOCKWISE, COUNTER_CLOCKWISE, Corner, Edge, LandNum, Layout};
 
 use crate::{
     edge::{EdgeCurve, EdgeCurveResolveSegment},
@@ -373,7 +371,7 @@ fn poly_path(
         .chain(std::iter::once(PathDirective::End))
 }
 
-pub struct PolyLands(pub BTreeMap<LandNum, (Terrain, Poly)>);
+pub struct PolyLands(pub BTreeMap<LandNum, Poly>);
 
 #[derive(Debug, thiserror::Error)]
 #[error("PolyIntersectsItselfOnEdge")]
@@ -437,6 +435,7 @@ pub enum EmitSvgError {
 
 pub fn emit(
     out: &mut impl Write,
+    layout: &Layout,
     lands: PolyLands,
     xform: &PixelTransform,
 ) -> Result<(), EmitSvgError> {
@@ -478,8 +477,9 @@ pub fn emit(
 
     writeln!(out, r#"<g clip-path="url(#board)"/><g>"#)?;
 
-    for (terrain, poly) in lands.0.values() {
-        let url = assets::terrain_url(*terrain);
+    for (land, poly) in lands.0.iter() {
+        let terrain = layout.terrains[land];
+        let url = assets::terrain_url(terrain);
         let mut path = String::new();
         let mut writer = PathWriter::new(xform, &mut path);
         let poly_path = poly_path(poly, &xform.dxform).collect::<Vec<_>>();
