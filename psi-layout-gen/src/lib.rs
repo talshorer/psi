@@ -22,7 +22,7 @@ impl Rng {
 
     fn weighted<'a, T, I>(&mut self, mut choices: I) -> Option<T>
     where
-        T: Clone + 'static,
+        T: Clone + 'a,
         I: Clone + Iterator<Item = &'a WeightedOption<T>>,
     {
         let total_weight = choices.clone().map(|o| o.weight).sum::<u64>();
@@ -184,10 +184,10 @@ pub enum LayoutGeneratorBalance<'a> {
     Unbalanced(LayoutGeneratorUnbalancedWeights<'a>),
 }
 
-impl LayoutGeneratorBalance<'_> {
+impl<'a> LayoutGeneratorBalance<'a> {
     fn weighted<T>(rng: &mut Rng, choices: &[WeightedOption<T>]) -> T
     where
-        T: Clone + 'static,
+        T: Clone + 'a,
     {
         rng.weighted(choices.iter()).unwrap()
     }
