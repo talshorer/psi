@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use psi_svg::{Segment, UnitSquarePoint, units::RawUnitSquarePoint};
-use psi_topology::layout::{Boundary, LayoutData};
+use psi_topology::layout::{Boundary, LandNum, LayoutData};
 use rand::{Rng as _, SeedableRng as _, seq::SliceRandom};
 use rand_chacha::ChaCha20Rng;
 
@@ -90,7 +90,7 @@ impl Scatter {
     fn push_edge(
         &mut self,
         edge: ScatterEdge,
-        boundaries: &[usize],
+        boundaries: &[Boundary],
         pos: fn(f64) -> RawUnitSquarePoint,
     ) {
         let last = self.lands.len().checked_sub(1);
@@ -102,7 +102,7 @@ impl Scatter {
                     .iter()
                     .take(boundaries.len() - 1)
                     .zip(boundaries.iter().cycle().skip(1))
-                    .map(|(b1, b2)| (*b1 + *b2) as f64 / 2.0 / (Boundary::MAX.0 + 1) as f64),
+                    .map(|(b1, b2)| (b1.0 + b2.0) as f64 / 2.0 / (Boundary::MAX.0 + 1) as f64),
             )
             .chain((!matches!(edge, ScatterEdge::Last)).then_some(1.0))
             .map(pos)
@@ -251,8 +251,8 @@ pub struct LayoutGeneratorConfig<'a> {
 pub struct LayoutGenerator<'a> {
     rng: Rng,
     config: &'a LayoutGeneratorConfig<'a>,
-    envelope: Vec<usize>,
-    boundaries: [Vec<usize>; 3],
+    envelope: Vec<LandNum>,
+    boundaries: [Vec<Boundary>; 3],
 }
 
 impl<'a> LayoutGenerator<'a> {
@@ -277,7 +277,7 @@ impl<'a> LayoutGenerator<'a> {
         self.boundaries[edge] = self.boundaries(count);
         let new_first = scatter.lands.len();
         let new_last = new_first + count - 1;
-        self.envelope.extend(new_first..new_last);
+        self.envelope.extend((new_first..new_last).map(LandNum));
         let scatter_edge = if last {
             ScatterEdge::Last
         } else {
@@ -286,12 +286,13 @@ impl<'a> LayoutGenerator<'a> {
         scatter.push_edge(scatter_edge, &self.boundaries[edge], pos);
     }
 
-    fn boundaries(&mut self, count: usize) -> Vec<usize> {
+    fn boundaries(&mut self, count: usize) -> Vec<Boundary> {
         let mut options = (1..=6).collect::<Vec<_>>();
         let mut result = (0..(count - 1))
             .map(|_| options.swap_remove(self.rng.next_u64() as usize % options.len()))
+            .map(Boundary)
             .collect::<Vec<_>>();
-        result.sort();
+        result.sort_by_key(|b| b.0);
         result
     }
 
@@ -311,7 +312,7 @@ impl<'a> LayoutGenerator<'a> {
         self.push_edge(&mut scatter, &envelope_counts, 2, true, |v| {
             RawUnitSquarePoint::new(1.0 - v, 0.0)
         });
-        self.envelope.push(1);
+        self.envelope.push(LandNum(1));
         let nr_lands = self
             .config
             .balance
@@ -342,10 +343,10 @@ impl<'a> LayoutGenerator<'a> {
             internal_adjacencies: scatter
                 .links
                 .iter()
-                .map(|(i, j)| (*i + 1, *j + 1))
+                .map(|(i, j)| (LandNum(*i + 1), LandNum(*j + 1)))
                 .collect(),
             terrains: Cow::Owned(terrains),
-            coastals: Cow::Owned((1..=coastals).collect()),
+            coastals: Cow::Owned((1..=coastals).map(LandNum).collect()),
             setup_symbols: Cow::Owned((0..nr_lands).map(|_| Cow::Owned(Vec::new())).collect()), // TODO
         }
     }

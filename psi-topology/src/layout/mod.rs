@@ -11,16 +11,16 @@ use enum_map::{Enum, EnumMap, enum_map};
 
 pub mod data;
 
-type LayoutDataBoundary = Cow<'static, [usize]>;
+type LayoutDataBoundary = Cow<'static, [Boundary]>;
 
 #[derive(Hash, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct LayoutData {
-    pub envelope: Cow<'static, [usize]>,
+    pub envelope: Cow<'static, [LandNum]>,
     pub boundaries: (LayoutDataBoundary, LayoutDataBoundary, LayoutDataBoundary),
-    pub internal_adjacencies: Cow<'static, [(usize, usize)]>,
+    pub internal_adjacencies: Cow<'static, [(LandNum, LandNum)]>,
     pub terrains: Cow<'static, [char]>,
-    pub coastals: Cow<'static, [usize]>,
-    pub setup_symbols: Cow<'static, [Cow<'static, [Cow<'static, str>]>]>,
+    pub coastals: Cow<'static, [LandNum]>,
+    pub setup_symbols: Cow<'static, [Cow<'static, [SetupSymbol]>]>,
 }
 
 #[derive(Hash, PartialEq, Eq)]
@@ -40,13 +40,13 @@ impl<'a> ValidatedLayoutData<'a> {
             true
         }
 
-        const fn validate_land(land: usize, num_lands: usize) -> bool {
-            land > 0 && land <= num_lands
+        const fn validate_land(land: LandNum, num_lands: usize) -> bool {
+            land.0 > 0 && land.0 <= num_lands
         }
 
         const fn validate_envelope(
-            envelope: &[usize],
-            boundaries: &(&[usize], &[usize], &[usize]),
+            envelope: &[LandNum],
+            boundaries: &(&[Boundary], &[Boundary], &[Boundary]),
             num_lands: usize,
         ) -> bool {
             let len = envelope.len();
@@ -60,11 +60,11 @@ impl<'a> ValidatedLayoutData<'a> {
             len == boundaries.0.len() + boundaries.1.len() + boundaries.2.len() + 1
         }
 
-        const fn validate_boundaries(boundaries: &[usize]) -> bool {
+        const fn validate_boundaries(boundaries: &[Boundary]) -> bool {
             let len = boundaries.len();
             let mut i = 0;
             while i < len {
-                if boundaries[i] < Boundary::MIN.0 || boundaries[i] > Boundary::MAX.0 {
+                if boundaries[i].0 < Boundary::MIN.0 || boundaries[i].0 > Boundary::MAX.0 {
                     return false;
                 }
                 i += 1;
@@ -73,14 +73,14 @@ impl<'a> ValidatedLayoutData<'a> {
         }
 
         const fn validate_internal_adjacencies(
-            adjacencies: &[(usize, usize)],
+            adjacencies: &[(LandNum, LandNum)],
             num_lands: usize,
         ) -> bool {
             let len = adjacencies.len();
             let mut i = 0;
             while i < len {
                 let (land0, land1) = adjacencies[i];
-                if land0 == land1
+                if land0.0 == land1.0
                     || !validate_land(land0, num_lands)
                     || !validate_land(land1, num_lands)
                 {
@@ -91,7 +91,7 @@ impl<'a> ValidatedLayoutData<'a> {
             true
         }
 
-        const fn validate_coastals(coastals: &[usize], num_lands: usize) -> bool {
+        const fn validate_coastals(coastals: &[LandNum], num_lands: usize) -> bool {
             let len = coastals.len();
             let mut i = 0;
             while i < len {
@@ -114,31 +114,10 @@ impl<'a> ValidatedLayoutData<'a> {
         }
 
         const fn validate_setup_symbols(
-            setup: &[Cow<'_, [Cow<'_, str>]>],
+            setup: &[Cow<'_, [SetupSymbol]>],
             num_lands: usize,
         ) -> bool {
-            let len = setup.len();
-            if len != num_lands {
-                return false;
-            }
-            let mut i = 0;
-            while i < len {
-                let slice = as_slice(&setup[i]);
-                let ilen = slice.len();
-                let mut j = 0;
-                while j < ilen {
-                    let s = match &slice[j] {
-                        Cow::Borrowed(b) => b,
-                        Cow::Owned(o) => o.as_str(),
-                    };
-                    if SetupSymbol::from_str(s).is_none() {
-                        return false;
-                    }
-                    j += 1;
-                }
-                i += 1;
-            }
-            true
+            setup.len() == num_lands
         }
 
         let terrains = as_slice(&data.terrains);
@@ -194,7 +173,7 @@ impl Terrain {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum SetupSymbol {
     Dahan,
     Town,
@@ -204,21 +183,7 @@ pub enum SetupSymbol {
     Disease,
 }
 
-impl SetupSymbol {
-    const fn from_str(s: &str) -> Option<Self> {
-        match s.as_bytes() {
-            b"Dahan" => Some(Self::Dahan),
-            b"Town" => Some(Self::Town),
-            b"City" => Some(Self::City),
-            b"Blight" => Some(Self::Blight),
-            b"Beasts" => Some(Self::Beasts),
-            b"Disease" => Some(Self::Disease),
-            _ => None,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct Boundary(pub usize);
 
 impl Boundary {
@@ -332,7 +297,9 @@ pub static COUNTER_CLOCKWISE: LazyLock<Rotate> = LazyLock::new(|| Rotate {
     reverse: &CLOCKWISE,
 });
 
-#[derive(Debug, PartialEq, Eq, Hash, Clone, Copy, PartialOrd, Ord)]
+#[derive(
+    Debug, PartialEq, Eq, Hash, Clone, Copy, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
 pub struct LandNum(pub usize);
 
 pub struct LayoutEdge {
@@ -341,13 +308,9 @@ pub struct LayoutEdge {
 }
 
 impl LayoutEdge {
-    fn new(envelope: &[usize], boundaries: &[usize], start: usize, end: usize) -> Self {
-        let lands = envelope[start..end + 1]
-            .iter()
-            .copied()
-            .map(LandNum)
-            .collect::<Vec<_>>();
-        let boundaries = boundaries.iter().copied().map(Boundary).collect::<Vec<_>>();
+    fn new(envelope: &[LandNum], boundaries: &[Boundary], start: usize, end: usize) -> Self {
+        let lands = envelope[start..end + 1].to_vec();
+        let boundaries = boundaries.to_vec();
         debug_assert!(lands.len() == boundaries.len() + 1, "Invalid layout edge");
         Self { lands, boundaries }
     }
@@ -474,8 +437,7 @@ impl Layout {
         for (i, j) in internal_adjacencies_data
             .iter()
             .copied()
-            .chain(coastals.iter().map(|i| (0, *i)))
-            .map(|(i, j)| (LandNum(i), LandNum(j)))
+            .chain(coastals.iter().map(|i| (LandNum(0), *i)))
         {
             link(&mut internal_adjacencies, i, j);
             link(&mut internal_adjacencies, j, i);
@@ -503,17 +465,7 @@ impl Layout {
             setup: setup
                 .iter()
                 .enumerate()
-                .map(|(i, v)| {
-                    (
-                        LandNum(i + 1),
-                        v.iter()
-                            .map(|s| {
-                                SetupSymbol::from_str(s)
-                                    .expect("Invalid setup symbol in validated data")
-                            })
-                            .collect(),
-                    )
-                })
+                .map(|(i, v)| (LandNum(i + 1), v.to_vec()))
                 .chain(Some((LandNum(0), Vec::new())))
                 .collect(),
         }
