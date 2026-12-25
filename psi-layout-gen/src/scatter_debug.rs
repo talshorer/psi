@@ -1,6 +1,6 @@
 use psi_svg::units::RawUnitSquarePoint;
 
-use crate::Scatter;
+use crate::{Scatter, ScatterNode};
 
 pub fn generate_svg(scatter: &Scatter) -> String {
     const WIDTH: f64 = 500.0;
@@ -34,8 +34,8 @@ pub fn generate_svg(scatter: &Scatter) -> String {
     svg.push_str(r###"  <g stroke="#9CA3AF" stroke-width="1.5" stroke-opacity="0.6" stroke-linecap="round">"###);
     svg.push('\n');
     for (start, end) in &scatter.links {
-        let v1 = scatter.lands[*start];
-        let v2 = scatter.lands[*end];
+        let v1 = scatter.lands[start.0];
+        let v2 = scatter.lands[end.0];
         let (x1, y1) = scale(v1);
         let (x2, y2) = scale(v2);
         svg.push_str(&format!(
@@ -47,6 +47,7 @@ pub fn generate_svg(scatter: &Scatter) -> String {
 
     svg.push_str("  <!-- NODES -->\n");
     svg.push_str("  <g fill=\"#10B981\">\n");
+    let to_land_num = scatter.to_land_num_map();
     for (idx, land) in scatter.lands.iter().enumerate() {
         let (cx, cy) = scale(*land);
         svg.push_str(&format!(
@@ -60,7 +61,7 @@ pub fn generate_svg(scatter: &Scatter) -> String {
         ));
         svg.push_str(&format!(
             "      font-family=\"sans-serif\" font-size=\"12\" font-weight=\"bold\">{}</text>\n",
-            idx + 1,
+            to_land_num[&ScatterNode(idx)].0,
         ));
     }
     svg.push_str("  </g>\n");

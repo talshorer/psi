@@ -1,4 +1,4 @@
-use std::borrow::Cow;
+use std::{borrow::Cow, collections::HashMap};
 
 use psi_svg::{Segment, UnitSquarePoint, units::RawUnitSquarePoint};
 use psi_topology::layout::{Boundary, LandNum, LayoutData};
@@ -49,6 +49,9 @@ impl Rng {
     }
 }
 
+#[derive(Clone, Copy, Hash, PartialEq, Eq)]
+struct ScatterNode(usize);
+
 enum ScatterEdge {
     First,
     Mid,
@@ -58,8 +61,8 @@ enum ScatterEdge {
 #[derive(Default)]
 struct Scatter {
     lands: Vec<RawUnitSquarePoint>,
-    links: Vec<(usize, usize)>,
-    legal_links: Vec<WeightedOption<(usize, usize)>>,
+    links: Vec<(ScatterNode, ScatterNode)>,
+    legal_links: Vec<WeightedOption<(ScatterNode, ScatterNode)>>,
 }
 
 impl Scatter {
@@ -69,19 +72,24 @@ impl Scatter {
         (Self::WEIGHT_RESOLUTION / (magnitude * magnitude)) as u64
     }
 
-    fn push(&mut self, land: RawUnitSquarePoint) -> usize {
-        let idx = self.lands.len();
-        self.lands.push(land);
-        for i in 0..idx {
-            self.legal_links.push(WeightedOption {
-                value: (i, idx),
-                weight: Self::link_weight((land - self.lands[i]).length()),
-            });
-        }
-        idx
+    fn land(&self, idx: ScatterNode) -> RawUnitSquarePoint {
+        self.lands[idx.0]
     }
 
-    fn remove_legal_link(&mut self, link: (usize, usize)) {
+    fn push(&mut self, land: RawUnitSquarePoint) -> ScatterNode {
+        let idx = self.lands.len();
+        let new = ScatterNode(idx);
+        self.lands.push(land);
+        for i in (0..idx).map(ScatterNode) {
+            self.legal_links.push(WeightedOption {
+                value: (i, new),
+                weight: Self::link_weight((land - self.land(i)).length()),
+            });
+        }
+        new
+    }
+
+    fn remove_legal_link(&mut self, link: (ScatterNode, ScatterNode)) {
         if let Some(idx) = self.legal_links.iter().position(|o| o.value == link) {
             self.legal_links.swap_remove(idx);
         }
@@ -93,7 +101,7 @@ impl Scatter {
         boundaries: &[Boundary],
         pos: fn(f64) -> RawUnitSquarePoint,
     ) {
-        let last = self.lands.len().checked_sub(1);
+        let last = self.lands.len().checked_sub(1).map(ScatterNode);
         let lands = matches!(edge, ScatterEdge::First)
             .then_some(0.0)
             .into_iter()
@@ -125,9 +133,9 @@ impl Scatter {
         if matches!(edge, ScatterEdge::Last)
             && let Some(last) = prev.last().copied()
         {
-            self.links.push((0, last));
+            self.links.push((ScatterNode(0), last));
             for prev in &prev {
-                self.remove_legal_link((0, *prev));
+                self.remove_legal_link((ScatterNode(0), *prev));
             }
         }
     }
@@ -145,19 +153,25 @@ impl Scatter {
         };
         self.remove_legal_link((idx1, idx2));
         let seg1 = Segment(
-            UnitSquarePoint::Raw(self.lands[idx1]),
-            UnitSquarePoint::Raw(self.lands[idx2]),
+            UnitSquarePoint::Raw(self.land(idx1)),
+            UnitSquarePoint::Raw(self.land(idx2)),
         );
         if !self.links.iter().cloned().any(|(idx3, idx4)| {
             seg1.crosses(&Segment(
-                UnitSquarePoint::Raw(self.lands[idx3]),
-                UnitSquarePoint::Raw(self.lands[idx4]),
+                UnitSquarePoint::Raw(self.land(idx3)),
+                UnitSquarePoint::Raw(self.land(idx4)),
             ))
             .is_some()
         }) {
             self.links.push((idx1, idx2));
         };
         true
+    }
+
+    fn to_land_num_map(&self) -> HashMap<ScatterNode, LandNum> {
+        (0..self.lands.len())
+            .map(|i| (ScatterNode(i), LandNum(i + 1)))
+            .collect()
     }
 }
 
@@ -251,7 +265,7 @@ pub struct LayoutGeneratorConfig<'a> {
 pub struct LayoutGenerator<'a> {
     rng: Rng,
     config: &'a LayoutGeneratorConfig<'a>,
-    envelope: Vec<LandNum>,
+    envelope: Vec<ScatterNode>,
     boundaries: [Vec<Boundary>; 3],
 }
 
@@ -275,9 +289,9 @@ impl<'a> LayoutGenerator<'a> {
     ) {
         let count = envelope_counts[edge];
         self.boundaries[edge] = self.boundaries(count);
-        let new_first = scatter.lands.len();
+        let new_first = scatter.lands.len() - 1;
         let new_last = new_first + count - 1;
-        self.envelope.extend((new_first..new_last).map(LandNum));
+        self.envelope.extend((new_first..new_last).map(ScatterNode));
         let scatter_edge = if last {
             ScatterEdge::Last
         } else {
@@ -312,7 +326,7 @@ impl<'a> LayoutGenerator<'a> {
         self.push_edge(&mut scatter, &envelope_counts, 2, true, |v| {
             RawUnitSquarePoint::new(1.0 - v, 0.0)
         });
-        self.envelope.push(LandNum(1));
+        self.envelope.push(ScatterNode(0));
         let nr_lands = self
             .config
             .balance
@@ -333,8 +347,12 @@ impl<'a> LayoutGenerator<'a> {
 
         let terrains = self.config.balance.terrains(nr_lands, &mut self.rng);
 
+        let to_land_num = {
+            let to_land_num_map = scatter.to_land_num_map();
+            move |sn| to_land_num_map[sn]
+        };
         LayoutData {
-            envelope: Cow::Owned(self.envelope.clone()),
+            envelope: self.envelope.iter().map(&to_land_num).collect(),
             boundaries: (
                 Cow::Owned(self.boundaries[0].clone()),
                 Cow::Owned(self.boundaries[1].clone()),
@@ -343,7 +361,7 @@ impl<'a> LayoutGenerator<'a> {
             internal_adjacencies: scatter
                 .links
                 .iter()
-                .map(|(i, j)| (LandNum(*i + 1), LandNum(*j + 1)))
+                .map(|(i, j)| (to_land_num(i), to_land_num(j)))
                 .collect(),
             terrains: Cow::Owned(terrains),
             coastals: Cow::Owned((1..=coastals).map(LandNum).collect()),
