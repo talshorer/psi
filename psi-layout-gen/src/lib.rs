@@ -1,10 +1,10 @@
 use std::{
     borrow::Cow,
-    collections::{BTreeSet, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
 };
 
 use psi_svg::{Segment, UnitSquarePoint, units::RawUnitSquarePoint};
-use psi_topology::layout::{Boundary, LandNum, LayoutData};
+use psi_topology::layout::{Boundary, LandNum, LayoutData, SetupSymbol};
 use rand::{Rng as _, SeedableRng as _, seq::SliceRandom};
 use rand_chacha::ChaCha20Rng;
 
@@ -238,6 +238,12 @@ impl<'a> ScatterLandNumMapper<'a> {
     }
 }
 
+#[derive(Clone)]
+pub struct DahanDistribution<'a> {
+    pub coastal: &'a [usize],
+    pub inland: &'a [usize],
+}
+
 pub struct WeightedOption<T> {
     pub value: T,
     pub weight: u64,
@@ -247,6 +253,7 @@ pub struct LayoutGeneratorBalancedWeights<'a> {
     pub envelope_count: &'a [WeightedOption<usize>],
     pub edge_clock3_count: &'a [WeightedOption<usize>],
     pub edge_clock6_count: &'a [WeightedOption<usize>],
+    pub dahan_distribution: &'a [WeightedOption<DahanDistribution<'a>>],
 }
 
 pub struct LayoutGeneratorUnbalancedWeights<'a> {
@@ -318,6 +325,53 @@ impl<'a> LayoutGeneratorBalance<'a> {
         terrains.shuffle(&mut rng.inner);
         terrains
     }
+
+    fn dahan_distribution(&self, rng: &mut Rng) -> DahanDistribution<'a> {
+        match self {
+            Self::Balanced(weights) => Self::weighted(rng, weights.dahan_distribution),
+            Self::Unbalanced(_) => {
+                // TODO
+                DahanDistribution {
+                    coastal: &[],
+                    inland: &[],
+                }
+            }
+        }
+    }
+
+    fn setup_symbols(&self, rng: &mut Rng) -> HashMap<LandNum, (Vec<SetupSymbol>, Vec<LandNum>)> {
+        match self {
+            Self::Balanced(_) => {
+                let city = LandNum(2);
+                let blight = LandNum(4 + rng.next_u64() as usize % 2);
+                let town = LandNum(6 + rng.next_u64() as usize % 3);
+                [
+                    (
+                        city,
+                        (
+                            vec![SetupSymbol::City, SetupSymbol::Disease],
+                            vec![blight, town],
+                        ),
+                    ),
+                    (blight, (vec![SetupSymbol::Blight], vec![city, town])),
+                    (town, (vec![SetupSymbol::Town], vec![city, blight])),
+                ]
+                .into_iter()
+                .collect()
+            }
+            Self::Unbalanced(_) => {
+                // TODO
+                HashMap::new()
+            }
+        }
+    }
+
+    const fn add_lowest_beasts(&self) -> bool {
+        match self {
+            Self::Balanced(_) => true,
+            Self::Unbalanced(_) => false,
+        }
+    }
 }
 
 pub struct LayoutGeneratorConfig<'a> {
@@ -330,6 +384,8 @@ pub struct LayoutGenerator<'a> {
     config: &'a LayoutGeneratorConfig<'a>,
     envelope: Vec<ScatterNode>,
     boundaries: [Vec<Boundary>; 3],
+    setup_symbols: HashMap<LandNum, Vec<SetupSymbol>>,
+    terrain_constraints: HashMap<LandNum, Vec<LandNum>>,
 }
 
 impl<'a> LayoutGenerator<'a> {
@@ -339,6 +395,8 @@ impl<'a> LayoutGenerator<'a> {
             config,
             envelope: Vec::new(),
             boundaries: [Vec::new(), Vec::new(), Vec::new()],
+            setup_symbols: HashMap::new(),
+            terrain_constraints: HashMap::new(),
         }
     }
 
@@ -371,6 +429,98 @@ impl<'a> LayoutGenerator<'a> {
             .collect::<Vec<_>>();
         result.sort_by_key(|b| b.0);
         result
+    }
+
+    fn dahan(&mut self, nr_lands: usize, coastals: usize) {
+        let distribution = self.config.balance.dahan_distribution(&mut self.rng);
+        let mut lands = Vec::new();
+        let mut run = |start, end, group: &[usize]| {
+            let mut choices = (start..end).map(|i| LandNum(i + 1)).collect::<Vec<_>>();
+            for count in group.iter().copied() {
+                let idx = self.rng.next_u64() as usize % choices.len();
+                let land = choices.swap_remove(idx);
+                self.setup_symbols
+                    .entry(land)
+                    .or_default()
+                    .extend(std::iter::repeat_n(SetupSymbol::Dahan, count));
+                lands.push(land);
+            }
+        };
+        run(0, coastals, distribution.coastal);
+        run(coastals, nr_lands, distribution.inland);
+        for land1 in &lands {
+            for land2 in &lands {
+                if land1 == land2 {
+                    continue;
+                }
+                self.terrain_constraints
+                    .entry(*land1)
+                    .or_default()
+                    .push(*land2);
+            }
+        }
+    }
+
+    fn setup_symbols(&mut self) {
+        for (land, (symbols, constraints)) in self.config.balance.setup_symbols(&mut self.rng) {
+            self.setup_symbols.entry(land).or_default().extend(symbols);
+            self.terrain_constraints
+                .entry(land)
+                .or_default()
+                .extend(constraints);
+        }
+    }
+
+    fn resolve_terrains(&mut self, nr_lands: usize) -> Vec<char> {
+        let mut pool = self.config.balance.terrains(nr_lands, &mut self.rng);
+        let mut unassigned = (0..nr_lands)
+            .map(|i| LandNum(i + 1))
+            .collect::<BTreeSet<_>>();
+        let mut assigned = BTreeMap::new();
+        while !unassigned.is_empty() {
+            let land = unassigned
+                .iter()
+                .copied()
+                .max_by_key(|land| {
+                    self.terrain_constraints
+                        .get(land)
+                        .map(Vec::len)
+                        .unwrap_or_default()
+                })
+                .expect("unassigned is known to be non-empty");
+            unassigned.remove(&land);
+            let constraints = self
+                .terrain_constraints
+                .get(&land)
+                .map(Vec::as_slice)
+                .unwrap_or(&[]);
+
+            let mut options = ['J', 'M', 'S', 'W']
+                .into_iter()
+                .filter(|t| pool.contains(t))
+                .collect::<Vec<_>>();
+            for constraint in constraints {
+                if let Some(constraint) = assigned.get(constraint) {
+                    options.retain(|t| t != constraint);
+                }
+            }
+
+            let terrain = options[self.rng.next_u64() as usize % options.len()];
+            pool.swap_remove(
+                pool.iter()
+                    .position(|t| *t == terrain)
+                    .expect("option missing in pool"),
+            );
+            assigned.insert(land, terrain);
+        }
+        assigned
+            .into_iter()
+            .enumerate()
+            .map(|(i, (land, terrain))| {
+                assert_eq!(land, LandNum(i + 1));
+                terrain
+            })
+            .collect()
     }
 
     pub fn generate_layout(&mut self) -> LayoutData {
@@ -408,7 +558,16 @@ impl<'a> LayoutGenerator<'a> {
             let _ = std::fs::write(scatter_debug, scatter_debug::generate_svg(&scatter));
         }
 
-        let terrains = self.config.balance.terrains(nr_lands, &mut self.rng);
+        self.dahan(nr_lands, coastals);
+        self.setup_symbols();
+        if self.config.balance.add_lowest_beasts()
+            && let Some(land) = (0..nr_lands)
+                .map(|i| LandNum(i + 1))
+                .find(|land| self.setup_symbols.get(land).is_none_or(Vec::is_empty))
+        {
+            self.setup_symbols.insert(land, vec![SetupSymbol::Beasts]);
+        }
+        let terrains = self.resolve_terrains(nr_lands);
 
         let to_land_num = {
             let to_land_num_map = scatter.to_land_num_map();
@@ -428,7 +587,18 @@ impl<'a> LayoutGenerator<'a> {
                 .collect(),
             terrains: Cow::Owned(terrains),
             coastals: Cow::Owned((1..=coastals).map(LandNum).collect()),
-            setup_symbols: Cow::Owned((0..nr_lands).map(|_| Cow::Owned(Vec::new())).collect()), // TODO
+            setup_symbols: Cow::Owned(
+                (0..nr_lands)
+                    .map(|i| {
+                        Cow::Owned(
+                            self.setup_symbols
+                                .get(&LandNum(i + 1))
+                                .cloned()
+                                .unwrap_or_default(),
+                        )
+                    })
+                    .collect(),
+            ), // TODO
         }
     }
 }
@@ -479,6 +649,22 @@ mod tests {
                 WeightedOption {
                     value: 3,
                     weight: 3,
+                },
+            ],
+            dahan_distribution: &[
+                WeightedOption {
+                    value: DahanDistribution {
+                        coastal: &[1, 1],
+                        inland: &[2, 2],
+                    },
+                    weight: 1,
+                },
+                WeightedOption {
+                    value: DahanDistribution {
+                        coastal: &[1, 2],
+                        inland: &[1, 2],
+                    },
+                    weight: 14,
                 },
             ],
         }),

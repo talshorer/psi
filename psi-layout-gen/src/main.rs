@@ -2,8 +2,8 @@ use std::fs;
 
 use clap::{Parser, ValueEnum};
 use psi_layout_gen::{
-    LayoutGenerator, LayoutGeneratorBalance, LayoutGeneratorBalancedWeights, LayoutGeneratorConfig,
-    LayoutGeneratorUnbalancedWeights, WeightedOption,
+    DahanDistribution, LayoutGenerator, LayoutGeneratorBalance, LayoutGeneratorBalancedWeights,
+    LayoutGeneratorConfig, LayoutGeneratorUnbalancedWeights, WeightedOption,
 };
 use psi_topology::layout::ValidatedLayoutData;
 use rand::Rng as _;
@@ -146,6 +146,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         WeightedOption {
                             value: 3,
                             weight: 3,
+                        },
+                    ],
+                    dahan_distribution: &[
+                        WeightedOption {
+                            value: DahanDistribution {
+                                coastal: &[1, 1],
+                                inland: &[2, 2],
+                            },
+                            weight: 1,
+                        },
+                        WeightedOption {
+                            value: DahanDistribution {
+                                coastal: &[1, 2],
+                                inland: &[1, 2],
+                            },
+                            weight: 14,
                         },
                     ],
                 })
