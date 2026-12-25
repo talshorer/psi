@@ -1,6 +1,6 @@
 use std::{
     borrow::Cow,
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeSet, HashMap, HashSet},
 };
 
 use psi_svg::{Segment, UnitSquarePoint, units::RawUnitSquarePoint};
@@ -52,7 +52,7 @@ impl Rng {
     }
 }
 
-#[derive(Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 struct ScatterNode(usize);
 
 enum ScatterEdge {
@@ -171,10 +171,70 @@ impl Scatter {
         true
     }
 
+    fn linked(&self, sn1: ScatterNode, sn2: ScatterNode) -> bool {
+        let key = if sn2.0 > sn1.0 {
+            (sn1, sn2)
+        } else {
+            (sn2, sn1)
+        };
+        self.links.contains(&key)
+    }
+
     fn to_land_num_map(&self) -> HashMap<ScatterNode, LandNum> {
-        (0..self.lands.len())
-            .map(|i| (ScatterNode(i), LandNum(i + 1)))
-            .collect()
+        let mut mapper = ScatterLandNumMapper::new(self);
+        mapper.layer(true, |_, sn| self.land(sn).x == 0.0);
+        for max_x in (0..6).map(|i| f64::from(i + 1) * 0.2) {
+            mapper.layer(false, |m, sn| {
+                m.keys()
+                    .any(|sn2| self.linked(sn, *sn2) && self.land(sn).x < max_x)
+            });
+        }
+        assert!(mapper.done());
+        mapper.to_land_num
+    }
+}
+
+struct ScatterLandNumMapper<'a> {
+    scatter: &'a Scatter,
+    to_land_num: HashMap<ScatterNode, LandNum>,
+    unreached: HashSet<ScatterNode>,
+}
+
+impl<'a> ScatterLandNumMapper<'a> {
+    fn new(scatter: &'a Scatter) -> Self {
+        Self {
+            scatter,
+            to_land_num: HashMap::new(),
+            unreached: (0..scatter.lands.len()).map(ScatterNode).collect(),
+        }
+    }
+
+    fn layer(
+        &mut self,
+        reverse: bool,
+        mut extract_if: impl FnMut(&HashMap<ScatterNode, LandNum>, ScatterNode) -> bool,
+    ) {
+        let mut layer = self
+            .unreached
+            .extract_if(|sn| extract_if(&self.to_land_num, *sn))
+            .collect::<Vec<_>>();
+        layer.sort_by(|sn1, sn2| {
+            self.scatter
+                .land(*sn1)
+                .y
+                .total_cmp(&self.scatter.land(*sn2).y)
+        });
+        if reverse {
+            layer.reverse();
+        }
+        for sn in layer {
+            self.to_land_num
+                .insert(sn, LandNum(self.to_land_num.len() + 1));
+        }
+    }
+
+    fn done(&self) -> bool {
+        self.unreached.is_empty()
     }
 }
 
