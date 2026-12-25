@@ -1,4 +1,7 @@
-use std::{borrow::Cow, collections::HashMap};
+use std::{
+    borrow::Cow,
+    collections::{BTreeSet, HashMap},
+};
 
 use psi_svg::{Segment, UnitSquarePoint, units::RawUnitSquarePoint};
 use psi_topology::layout::{Boundary, LandNum, LayoutData};
@@ -49,7 +52,7 @@ impl Rng {
     }
 }
 
-#[derive(Clone, Copy, Hash, PartialEq, Eq)]
+#[derive(Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 struct ScatterNode(usize);
 
 enum ScatterEdge {
@@ -61,7 +64,7 @@ enum ScatterEdge {
 #[derive(Default)]
 struct Scatter {
     lands: Vec<RawUnitSquarePoint>,
-    links: Vec<(ScatterNode, ScatterNode)>,
+    links: BTreeSet<(ScatterNode, ScatterNode)>,
     legal_links: Vec<WeightedOption<(ScatterNode, ScatterNode)>>,
 }
 
@@ -123,7 +126,7 @@ impl Scatter {
         for land in lands {
             let idx = self.push(land);
             if let Some(last) = prev.last().copied() {
-                self.links.push((last, idx));
+                self.links.insert((last, idx));
             }
             for prev in &prev {
                 self.remove_legal_link((*prev, idx));
@@ -133,7 +136,7 @@ impl Scatter {
         if matches!(edge, ScatterEdge::Last)
             && let Some(last) = prev.last().copied()
         {
-            self.links.push((ScatterNode(0), last));
+            self.links.insert((ScatterNode(0), last));
             for prev in &prev {
                 self.remove_legal_link((ScatterNode(0), *prev));
             }
@@ -163,7 +166,7 @@ impl Scatter {
             ))
             .is_some()
         }) {
-            self.links.push((idx1, idx2));
+            self.links.insert((idx1, idx2));
         };
         true
     }
