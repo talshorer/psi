@@ -84,7 +84,7 @@ function clickBoard(event: PointerEvent): void {
     workspace.setPointerCapture(event.pointerId);
 }
 
-function clickTray(event: PointerEvent,): void {
+function clickTray(event: PointerEvent): void {
     const template = event.target instanceof Element
         ? event.target.closest<HTMLElement>(".board-template")
         : null;
