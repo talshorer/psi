@@ -8,7 +8,7 @@ import {
     renderBoards,
     removeBoardElement,
 } from "./map";
-import type { Board, LayoutId, Point } from "./types";
+import type { Board, BoardId, LayoutId, Point } from "./types";
 
 const svg = getMapElement();
 
@@ -153,6 +153,17 @@ function releasePointer(event: PointerEvent): void {
     interactionState.drag = null;
 }
 
+function rotateBoard(boardId: BoardId, direction: number): void {
+    const board = mapState.boards.find((board) => board.id === boardId);
+
+    if (!board) {
+        return;
+    }
+
+    board.rotation += direction * 15;
+    updateBoard(board);
+}
+
 export function registerEventListeners(): void {
     workspace.addEventListener("pointerdown", (event) => {
         clickBoard(event);
@@ -191,20 +202,13 @@ export function registerEventListeners(): void {
 
             const boardId = interactionState.drag?.boardId;
 
-            if (!boardId) {
+            if (boardId) {
+                rotateBoard(boardId, direction);
+            } else {
                 return;
             }
 
             event.preventDefault();
-
-            const board = mapState.boards.find((board) => board.id === boardId);
-
-            if (!board) {
-                return;
-            }
-
-            board.rotation += direction * 15;
-            updateBoard(board);
         },
         { passive: false },
     );
