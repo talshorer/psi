@@ -103,6 +103,11 @@ header h1 {
     cursor: grabbing;
 }
 
+#map.panning,
+#map.panning .board {
+    cursor: grabbing;
+}
+
 .board {
     fill: url(#board-gradient);
     stroke: #333;

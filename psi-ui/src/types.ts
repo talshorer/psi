@@ -31,6 +31,12 @@ export interface BoardDrag {
     offset: Point;
 }
 
+export interface MapPan {
+    pointerId: number,
+    anchorClient: Point,
+}
+
 export interface InteractionState {
     drag: BoardDrag | null;
+    pan: MapPan | null;
 }

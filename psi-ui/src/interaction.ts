@@ -127,6 +127,53 @@ function dragBoard(event: PointerEvent): void {
     updateBoard(board);
 }
 
+function panMapAnchor(event: PointerEvent): Point {
+    return { x: event.clientX, y: event.clientY };
+}
+
+function panMapStart(event: PointerEvent): void {
+    // if (!event.ctrlKey || interactionState.drag !== null) {
+    if (interactionState.drag !== null) {
+        return;
+    }
+
+    event.preventDefault();
+    interactionState.pan = {
+        pointerId: event.pointerId,
+        anchorClient: panMapAnchor(event),
+    };
+    svg.classList.add("panning");
+    svg.setPointerCapture(event.pointerId);
+}
+
+function panMapMove(event: PointerEvent): void {
+    const pan = interactionState.pan;
+
+    if (!pan || pan.pointerId !== event.pointerId) {
+        return;
+    }
+
+    const { x, y, width, height } = svg.viewBox.baseVal;
+    setViewBox(
+        x + pan.anchorClient.x - event.clientX,
+        y + pan.anchorClient.y - event.clientY,
+        width,
+        height,
+    )
+    pan.anchorClient = panMapAnchor(event)
+}
+
+function panMapStop(event: PointerEvent): void {
+    const pan = interactionState.pan;
+
+    if (!pan || pan.pointerId !== event.pointerId) {
+        return;
+    }
+
+    interactionState.pan = null;
+    svg.classList.remove("panning");
+}
+
 function removeBoard(board: Board): void {
     const index = mapState.boards.findIndex((b) => b.id === board.id);
     if (index !== -1) {
@@ -171,6 +218,7 @@ function releaseDrag(event: PointerEvent): void {
 
 function releasePointer(event: PointerEvent): void {
     releaseDrag(event);
+    panMapStop(event);
 
     if (workspace.hasPointerCapture(event.pointerId)) {
         workspace.releasePointerCapture(event.pointerId);
@@ -207,11 +255,17 @@ export function registerEventListeners(): void {
         if (event.button === 0) {
             clickBoard(event);
             clickTray(event);
+        } else if (event.button === 1) {
+            panMapStart(event);
+            if (!event.ctrlKey) {
+
+            }
         }
     });
 
     workspace.addEventListener("pointermove", (event) => {
         dragBoard(event);
+        panMapMove(event)
     });
 
     workspace.addEventListener("pointerup", releasePointer);

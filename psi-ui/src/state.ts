@@ -25,4 +25,5 @@ export const mapState: MapState = {
 
 export const interactionState: InteractionState = {
     drag: null,
+    pan: null
 };
