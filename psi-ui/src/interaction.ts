@@ -145,7 +145,7 @@ function releaseBoard(board: Board): void {
     }
 }
 
-function releasePointer(event: PointerEvent): void {
+function releaseDrag(event: PointerEvent): void {
     const drag = interactionState.drag;
 
     if (!drag) {
@@ -166,10 +166,15 @@ function releasePointer(event: PointerEvent): void {
     }
 
     setBoardHeld(drag.boardId, false);
+    interactionState.drag = null;
+}
+
+function releasePointer(event: PointerEvent): void {
+    releaseDrag(event);
+
     if (workspace.hasPointerCapture(event.pointerId)) {
         workspace.releasePointerCapture(event.pointerId);
     }
-    interactionState.drag = null;
 }
 
 function rotateBoard(boardId: BoardId, direction: number): void {
