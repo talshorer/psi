@@ -164,6 +164,20 @@ function rotateBoard(boardId: BoardId, direction: number): void {
     updateBoard(board);
 }
 
+function setViewBox(x: number, y: number, width: number, height: number) {
+    svg.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
+}
+
+function zoom(at: Point, direction: number): void {
+    const { x, y, width, height } = svg.viewBox.baseVal;
+    const factor = Math.exp(direction / 10);
+    const newX = at.x - (at.x - x) * factor;
+    const newY = at.y - (at.y - y) * factor;
+    const newWidth = width * factor;
+    const newHeight = height * factor;
+    setViewBox(newX, newY, newWidth, newHeight);
+}
+
 export function registerEventListeners(): void {
     workspace.addEventListener("pointerdown", (event) => {
         clickBoard(event);
@@ -192,6 +206,11 @@ export function registerEventListeners(): void {
     workspace.addEventListener("pointerup", releasePointer);
     workspace.addEventListener("pointercancel", releasePointer);
 
+    (() => {
+        const bounds = svg.getBoundingClientRect();
+        setViewBox(0, 0, bounds.width, bounds.height);
+    })()
+
     svg.addEventListener(
         "wheel",
         (event) => {
@@ -204,6 +223,8 @@ export function registerEventListeners(): void {
 
             if (boardId) {
                 rotateBoard(boardId, direction);
+            } else if (event.ctrlKey) {
+                zoom(clientToMapPoint(event.clientX, event.clientY), direction);
             } else {
                 return;
             }
