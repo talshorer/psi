@@ -180,8 +180,10 @@ function zoom(at: Point, direction: number): void {
 
 export function registerEventListeners(): void {
     workspace.addEventListener("pointerdown", (event) => {
-        clickBoard(event);
-        clickTray(event);
+        if (event.button === 0) {
+            clickBoard(event);
+            clickTray(event);
+        }
     });
 
     workspace.addEventListener("pointermove", (event) => {
